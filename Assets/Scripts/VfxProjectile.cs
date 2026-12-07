@@ -11,11 +11,16 @@ public class VfxProjectile : MonoBehaviour
     public GameObject explosionVfxPrefab;
 
     GameObject caster;
+    ClassData weaponClass;
     bool hasExploded;
+    SphereCollider hitSphere;
+    readonly Collider[] overlappingHits = new Collider[16];
+    readonly RaycastHit[] travelHits = new RaycastHit[16];
 
-    public void Init(GameObject owner, float customDamage = -1f, float customSpeed = -1f)
+    public void Init(GameObject owner, float customDamage = -1f, float customSpeed = -1f, ClassData sourceClass = null)
     {
         caster = owner;
+        weaponClass = sourceClass != null ? sourceClass : owner?.GetComponent<PlayerLoadout>()?.CurrentClass;
         if (customDamage > 0) damage = customDamage;
         if (customSpeed > 0) speed = customSpeed;
 
@@ -28,43 +33,63 @@ public class VfxProjectile : MonoBehaviour
         }
 
         // Ensure collider is set to trigger
-        SphereCollider col = GetComponent<SphereCollider>();
-        if (col != null)
-        {
-            col.isTrigger = true;
-        }
+        hitSphere = GetComponent<SphereCollider>();
+        hitSphere.isTrigger = true;
 
         Destroy(gameObject, lifetime);
     }
 
     void Update()
     {
-        transform.position += transform.forward * speed * Time.deltaTime;
+        if (hasExploded || hitSphere == null) return;
+        float distance = speed * Time.deltaTime;
+        Vector3 origin = transform.TransformPoint(hitSphere.center);
+        Vector3 scale = transform.lossyScale;
+        float radius = hitSphere.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+        int overlapping = Physics.OverlapSphereNonAlloc(origin, radius, overlappingHits,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        for (int i = 0; i < overlapping; i++)
+        {
+            if (!TryGetImpact(overlappingHits[i], out Health target)) continue;
+            TriggerExplosion(transform.position, target);
+            return;
+        }
+
+        int count = Physics.SphereCastNonAlloc(origin, radius, transform.forward, travelHits, distance,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        float nearest = float.PositiveInfinity;
+        Collider obstacle = null;
+        Health enemy = null;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = travelHits[i];
+            if (hit.distance >= nearest || !TryGetImpact(hit.collider, out Health target)) continue;
+            nearest = hit.distance;
+            obstacle = hit.collider;
+            enemy = target;
+        }
+
+        if (obstacle != null) TriggerExplosion(transform.position + transform.forward * nearest, enemy);
+        else transform.position += transform.forward * distance;
     }
 
     void OnTriggerEnter(Collider other)
     {
-        if (hasExploded) return;
-
-        // 1. Ignore Caster & Player
-        if (other.gameObject == caster || other.CompareTag("Player")) return;
-
-        // 2. Environment Impact -> Explode on walls/scenery
-        if (other.CompareTag("Environment"))
-        {
-            TriggerExplosion(transform.position, applyDamage: false);
-            return;
-        }
-
-        // 3. Enemy Impact -> Explode & deal AOE damage
-        Health enemyHealth = other.GetComponentInParent<Health>();
-        if (enemyHealth != null || other.CompareTag("Enemy"))
-        {
-            TriggerExplosion(transform.position, applyDamage: true);
-        }
+        if (!hasExploded && TryGetImpact(other, out Health enemy))
+            TriggerExplosion(transform.position, enemy);
     }
 
-    void TriggerExplosion(Vector3 impactPos, bool applyDamage)
+    bool TryGetImpact(Collider other, out Health enemy)
+    {
+        enemy = null;
+        if (other == null || other.transform.IsChildOf(transform)) return false;
+        if (caster != null && other.transform.IsChildOf(caster.transform)) return false;
+        if (other.CompareTag("Environment")) return true;
+        enemy = other.GetComponentInParent<Health>();
+        return enemy != null && !enemy.IsDead && !enemy.CompareTag("Player");
+    }
+
+    void TriggerExplosion(Vector3 impactPos, Health directHit)
     {
         hasExploded = true;
 
@@ -76,9 +101,9 @@ public class VfxProjectile : MonoBehaviour
         }
 
         // Apply Damage if hitting an enemy
-        if (applyDamage)
+        if (directHit != null)
         {
-            SkillUtil.DamageSphere(impactPos, aoeRadius, damage, caster);
+            SkillUtil.DamageSphere(impactPos, aoeRadius, damage, caster, directHit: directHit, weaponClass: weaponClass);
 
             if (VfxJuice.Instance != null)
             {

@@ -7,6 +7,7 @@ public class SmokeZone : MonoBehaviour
     GameObject disc;
     GameObject customVfxInstance;
     GameObject owner;
+    ClassData weaponClass;
     bool ending;
 
     public static void Spawn(Vector3 center, float radius, float damagePerTick, float duration, float tickRate, GameObject customVfxPrefab = null, GameObject owner = null)
@@ -81,6 +82,7 @@ public class SmokeZone : MonoBehaviour
         s.disc = disc;
         s.customVfxInstance = vfxInstance;
         s.owner = owner;
+        s.weaponClass = owner?.GetComponent<PlayerLoadout>()?.CurrentClass;
     }
 
     void Update()
@@ -100,7 +102,7 @@ public class SmokeZone : MonoBehaviour
         if (Time.time >= nextTick)
         {
             nextTick = Time.time + tickRate;
-            SkillUtil.DamageSphere(transform.position, radius, damage, owner);
+            SkillUtil.DamageSphere(transform.position, radius, damage, owner, weaponClass: weaponClass);
         }
     }
 }

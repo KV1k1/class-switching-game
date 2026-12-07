@@ -12,6 +12,7 @@ public class ChainZapAttack : Skill
 
     public override IEnumerator Use(PlayerLoadout user)
     {
+        ClassData weaponClass = user.CurrentClass;
         Vector3 currentPos = user.transform.position + Vector3.up * 1f; // Start at chest height
         List<GameObject> hitTargets = new List<GameObject>();
 
@@ -22,7 +23,7 @@ public class ChainZapAttack : Skill
 
             hitTargets.Add(target);
             Vector3 targetPos = target.transform.position + Vector3.up * 1f;
-            target.GetComponent<Health>()?.TakeDamage(user.ScaleSkillDamage(damage));
+            target.GetComponent<Health>()?.TakeDamage(user.ScaleSkillDamage(damage, weaponClass));
 
             // CREATE REAL VISUAL LINE
             GameObject lineObj = new GameObject("ZapVisual");

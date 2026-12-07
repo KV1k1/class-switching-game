@@ -19,6 +19,13 @@ MonoBehaviour:
   weaponPosition: {x: 0, y: 0, z: 0}
   weaponRotation: {x: 0, y: 0, z: 0}
   weaponScale: {x: 1, y: 1, z: 1}
+  forgedWeapon:
+    displayName: Gilded Longsword
+    prefab: {fileID: 4334314812708720168, guid: edccbf15fadd9704cb7a2020a492b120, type: 3}
+    positionOffset: {x: 0, y: 0, z: 0}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    scaleMultiplier: {x: 1.34, y: 1.12, z: 1.05}
+    bladeInlay: 1
   autoAttack: {fileID: 11400000, guid: 19952c9e9014b6643964be126e35c086, type: 2}
   skill1: {fileID: 11400000, guid: f7b8650c4312e3a4da5d1d87aa7b1234, type: 2}
   skill2: {fileID: 11400000, guid: d947b348869610f4aa66956180af4de7, type: 2}

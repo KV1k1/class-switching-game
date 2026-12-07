@@ -41,7 +41,7 @@ public class PlayerHealth : Health
             GetComponent<PlayerLoadout>().enabled = false;
             movement.enabled = false;
             string deathSummary = "Press R to restart";
-            if (SceneManager.GetActiveScene().name == "SampleScene")
+            if (ExpeditionScenes.InExpedition)
             {
                 ExpeditionRunLog runLog = GameProgression.FinishRunLog(false);
                 deathSummary = runLog.ToDisplayString() + "\nRun failed — press R to restart";

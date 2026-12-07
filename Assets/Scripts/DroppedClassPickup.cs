@@ -31,15 +31,12 @@ public class DroppedClassPickup : MonoBehaviour
         transform.position = basePosition;
         pickupAvailableAt = Time.time + 0.35f;
 
-        if (classData.weaponPrefab != null)
+        GameObject weapon = WeaponAppearance.Create(classData, transform, GameProgression.IsWeaponForged(classData));
+        if (weapon != null)
         {
-            GameObject weapon = Instantiate(classData.weaponPrefab, transform);
             weapon.name = classData.className + " Dropped Weapon";
             weapon.transform.localPosition = new Vector3(0f, 0.65f, 0f);
-            weapon.transform.localRotation = Quaternion.Euler(classData.weaponRotation);
-            weapon.transform.localScale = classData.weaponScale * 1.25f;
-            foreach (Collider childCollider in weapon.GetComponentsInChildren<Collider>())
-                childCollider.enabled = false;
+            weapon.transform.localScale *= 1.25f;
         }
 
         Light glow = gameObject.AddComponent<Light>();

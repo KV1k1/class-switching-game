@@ -16,8 +16,13 @@ public class Fireblast : Skill
     {
         if (vfxPrefab != null)
         {
-            Vector3 spawnPos = user.transform.position + Vector3.up * 1.2f + user.transform.forward * 0.8f;
-            GameObject fireball = Instantiate(vfxPrefab, spawnPos, user.transform.rotation);
+            Transform caster = user.transform;
+            Vector3 direction = Vector3.ProjectOnPlane(caster.forward, Vector3.up).normalized;
+            CharacterController body = user.GetComponent<CharacterController>();
+            Vector3 spawnPos = caster.position + direction * 0.8f;
+            // Launch just above the player's feet so the sweep reaches low enemies.
+            spawnPos.y = body.bounds.min.y + 0.9f;
+            GameObject fireball = Instantiate(vfxPrefab, spawnPos, Quaternion.LookRotation(direction));
 
             // 1. Scale ONLY this Fireblast clone
             fireball.transform.localScale = Vector3.one * fireballScale;

@@ -12,7 +12,12 @@ public class WorldPortal : MonoBehaviour
 
     public static WorldPortal SpawnToFirstMap(Vector3 position)
     {
-        return Spawn(position, "SampleScene", "Press E to enter the first expedition", "FIRST EXPEDITION");
+        return Spawn(position, ExpeditionScenes.Pinehollow, "Press E to enter Pinehollow Village", "PINEHOLLOW VILLAGE");
+    }
+
+    public static WorldPortal SpawnToWinter(Vector3 position)
+    {
+        return Spawn(position, ExpeditionScenes.Winter, "Press E to enter Frostpine Pass", "FROSTPINE PASS");
     }
 
     public static WorldPortal SpawnHubReturn(Vector3 position)
@@ -49,23 +54,26 @@ public class WorldPortal : MonoBehaviour
             inRange = true;
             if (GameUI.Instance != null) GameUI.Instance.SetPickupPrompt(prompt);
             if (Time.timeScale > 0f && Input.GetKeyDown(KeyCode.E))
-            {
-                if (!string.IsNullOrEmpty(destinationScene) && Application.CanStreamedLevelBeLoaded(destinationScene))
-                {
-                    Time.timeScale = 1f;
-                    SceneManager.LoadScene(destinationScene);
-                }
-                else if (GameUI.Instance != null)
-                {
-                    GameUI.Instance.ShowNotification("The destination scene is not in Build Settings");
-                }
-            }
+                Travel();
         }
         else if (inRange)
         {
             inRange = false;
             if (GameUI.Instance != null) GameUI.Instance.SetPickupPrompt("");
         }
+    }
+
+    void Travel()
+    {
+        if (string.IsNullOrEmpty(destinationScene) || !Application.CanStreamedLevelBeLoaded(destinationScene))
+        {
+            GameUI.Instance?.ShowNotification("The destination scene is not in Build Settings");
+            return;
+        }
+
+        GameProgression.SaveLoadout(player.GetComponent<PlayerLoadout>());
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(destinationScene);
     }
 
     void OnDestroy()
@@ -75,6 +83,18 @@ public class WorldPortal : MonoBehaviour
 
     void CreateVisuals()
     {
+        Color glowColor = destinationScene == ExpeditionScenes.Winter ? new Color(0.25f, 0.78f, 1f) :
+            destinationScene == ExpeditionScenes.Pinehollow ? new Color(0.46f, 0.92f, 0.53f) :
+            new Color(0.67f, 0.48f, 1f);
+        ExpeditionAssets assets = ExpeditionAssets.Load();
+        if (assets != null && assets.portal != null)
+        {
+            ExpeditionAssets.Place(assets.portal, transform, transform.position, 0f, 3.8f,
+                assets.portalMaterial);
+            AddLight(glowColor);
+            return;
+        }
+
         Material stone = MakeMaterial(new Color(0.2f, 0.17f, 0.25f));
         for (int side = -1; side <= 1; side += 2)
         {
@@ -95,13 +115,7 @@ public class WorldPortal : MonoBehaviour
         Object.Destroy(lintel.GetComponent<Collider>());
         lintel.GetComponent<Renderer>().material = stone;
 
-        GameObject glow = new GameObject("Portal Light");
-        glow.transform.SetParent(transform, false);
-        glow.transform.localPosition = new Vector3(0f, 1.5f, 0f);
-        Light portalLight = glow.AddComponent<Light>();
-        portalLight.color = new Color(0.15f, 0.75f, 1f);
-        portalLight.intensity = 3f;
-        portalLight.range = 8f;
+        AddLight(glowColor);
 
         GameObject ringObject = new GameObject("Portal Ring");
         ringObject.transform.SetParent(transform, false);
@@ -119,6 +133,17 @@ public class WorldPortal : MonoBehaviour
             float angle = i * Mathf.PI * 2f / ring.positionCount;
             ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * 1.55f, 1.65f + Mathf.Sin(angle) * 1.65f, 0f));
         }
+    }
+
+    void AddLight(Color color)
+    {
+        GameObject glow = new GameObject("Portal Light");
+        glow.transform.SetParent(transform, false);
+        glow.transform.localPosition = new Vector3(0f, 1.5f, -0.5f);
+        Light portalLight = glow.AddComponent<Light>();
+        portalLight.color = color;
+        portalLight.intensity = 3f;
+        portalLight.range = 8f;
     }
 
     static Material MakeMaterial(Color color)

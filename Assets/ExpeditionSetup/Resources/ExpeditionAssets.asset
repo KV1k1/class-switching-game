@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 531e1dcec438971488cc79f18db4487f, type: 3}
+  m_Name: ExpeditionAssets
+  m_EditorClassIdentifier: Assembly-CSharp::ExpeditionAssets
+  portal: {fileID: 919132149155446097, guid: bd3758b131edf054daa82b1076e9eb23, type: 3}
+  portalMaterial: {fileID: 2100000, guid: 7fc29eb07e6f5294781bc8e17f6a709a, type: 2}
+  blacksmith: {fileID: 919132149155446097, guid: 0d6bb916ccc3f984a8858a759bf596ca, type: 3}
+  blacksmithMaterial: {fileID: 2100000, guid: 4a03456a93348c248980a5c04d257b5a, type: 2}
+  blacksmithAnimator: {fileID: 9100000, guid: e3a652c5f53d95047a9a7af7c246736d, type: 2}
+  anvil: {fileID: 5245362167912805406, guid: 881b9a56ced8b462ab57afe0ddefa487, type: 3}
+  hammer: {fileID: 2700126900151075829, guid: e424d24864024466a8f737993bb7e465, type: 3}
+  tongs: {fileID: 1007556351806428844, guid: 3e4473405705c4cec831bb6c05cd4a5f, type: 3}
+  coal: {fileID: 395383628990344381, guid: 10a05f6ad492a4d3f930fc81b21d1ac8, type: 3}
+  shelter: {fileID: 919132149155446097, guid: 7e23baef81dcedd478a2ccf875800304, type: 3}
+  bench: {fileID: 1460466803834280, guid: 94003cdd02bfa0849b07108d63f10e24, type: 3}
+  firewood: {fileID: 919132149155446097, guid: 8d26b646e4cccf145af05fbfe119a581, type: 3}
+  workshopRoof: {fileID: 4061294705909166529, guid: 073f34bd8355fdd4eb53617fa3b9db2f, type: 3}
+  workshopLogs: {fileID: 5048700157138082603, guid: 5483d89531d4fe8489d8a4190d0d03e4, type: 3}
+  workshopBarrel: {fileID: 1838849056880800, guid: 08b7d3dcb8d6b9247b1800cd79905e16, type: 3}
+  wolf: {fileID: 8914286996971816111, guid: 877dc861ccb8af54a82af8e7768fd13c, type: 3}
+  golem: {fileID: 919132149155446097, guid: 79e3b848349026b4e85d260f1328fdd8, type: 3}
+  wolfAnimator: {fileID: 9100000, guid: dd92fa653c05aad45aefdca7cab42bea, type: 2}
+  golemAnimator: {fileID: 9100000, guid: d895b053032130642bf87a3a2dcd1385, type: 2}
+  wolfAttackClip: {fileID: 1827226128182048838, guid: 00ae9eeecc3b6c2428a6e6e8e4a3c10d, type: 3}
+  pines:
+  - {fileID: 919132149155446097, guid: a5f2a9cca698ab545b1dc1b650a4e12e, type: 3}
+  - {fileID: 919132149155446097, guid: 27e8bd4cfa023d240842e1a44edce13f, type: 3}
+  - {fileID: 919132149155446097, guid: 97bc8078acba0914789336cdda307a77, type: 3}
+  - {fileID: 919132149155446097, guid: 53e375cf7518d6048831bb8e6e39087b, type: 3}
+  - {fileID: 919132149155446097, guid: e54c5e9a4c309f24cb62cc876e36a3cb, type: 3}
+  - {fileID: 919132149155446097, guid: bf91a6da32d6ee14bb7e2b6ff0123ba1, type: 3}
+  undergrowth:
+  - {fileID: 919132149155446097, guid: d0b7a0d048caa174ab0ce84bbcc7a6cc, type: 3}
+  - {fileID: 919132149155446097, guid: adf533904a3741a4184c00d02aadded8, type: 3}
+  - {fileID: 919132149155446097, guid: 6bcb0ec4f8406e240bfc88f558019b35, type: 3}
+  - {fileID: 919132149155446097, guid: 4b7ff8da7c8fb2a4195aadcfe0bb44e8, type: 3}
+  - {fileID: 919132149155446097, guid: 20e441fd0dcd8dd4aa4d45a8bb2d8867, type: 3}
+  rocks:
+  - {fileID: 919132149155446097, guid: 7f6cadbc2414da845bcc8892f1b4c0ac, type: 3}
+  - {fileID: 919132149155446097, guid: a59f484a67043e34394854351d3c8b63, type: 3}
+  - {fileID: 919132149155446097, guid: 2bb990133c8adde4eafb861dc53b1ae4, type: 3}
+  - {fileID: 919132149155446097, guid: d23c18767a1dddd47b2eb3d18ff3ba04, type: 3}
+  ancientPine: {fileID: 919132149155446097, guid: b41194e79f7092447abb150558a3914c, type: 3}
+  iceArch: {fileID: 919132149155446097, guid: 3d680181b32da6146b28be26f296b544, type: 3}
+  waterfall: {fileID: 919132149155446097, guid: 0dd369f5ca0c3a24ead8a370dfd84a23, type: 3}
+  pond: {fileID: 919132149155446097, guid: 8442cbd131659e7479caea9fc19c466b, type: 3}
+  lantern: {fileID: 919132149155446097, guid: 56651b4a39541ee4a881e488a8bc4ade, type: 3}
+  campfire: {fileID: 919132149155446097, guid: 8bd6a868a274cb445ab0273b23ca5419, type: 3}
+  campfireFx: {fileID: 6294508013172393196, guid: 043176b6a68be2b43b073aaaa4782c7d, type: 3}
+  footbridge: {fileID: 919132149155446097, guid: 108d96fe8802366479cdd4383fab8557, type: 3}
+  lowFence: {fileID: 919132149155446097, guid: 9c6afed4211b062418b45f7ae95ae7c9, type: 3}
+  signpost: {fileID: 919132149155446097, guid: a767913d86c82274fa8fbb7ba8888eb5, type: 3}
+  winterBench: {fileID: 919132149155446097, guid: bab3767c15c72a54f8edfd7aef6b0ec3, type: 3}
+  icyCliff: {fileID: 919132149155446097, guid: 0d25c53bbb2a6094fa3e9479666c00f8, type: 3}
+  snowbank: {fileID: 919132149155446097, guid: 56460e31146064449946117b921e2e39, type: 3}
+  supplyCrate: {fileID: 6907406269190792576, guid: 6843ae0917d340a40acbc619a1f359e4, type: 3}
+  wagon: {fileID: 1366878522736558, guid: 87d1d734739f10440b2bdbb449c09a9e, type: 3}
+  worktable: {fileID: 1315125114229348, guid: 4c1686a5131ac8b45bfe913f509289c0, type: 3}
+  woodenFence: {fileID: 287625791958464770, guid: 8973d278752e1ac44a8f392b039ad7dd, type: 3}
+  pineTree: {fileID: 1369031296425274, guid: 22a3fd8d3e59a1149bdcd775c0e87241, type: 3}
+  tinyStones: {fileID: 1187590036259114, guid: e1154cf6ac27b2f45b4ae35582e7e363, type: 3}
+  flowers: {fileID: 1143931805411576, guid: f71e980e020ab924ebed9a227a648ec8, type: 3}
+  grass: {fileID: 1435283653269720, guid: 00e2e59cbc04eab4a982218df54ce70b, type: 3}
+  routeRock: {fileID: 1019362320417226, guid: 9f21020355643c74c88002634abcdabd, type: 3}
+  snowyHill: {fileID: 919132149155446097, guid: cf904a9b0fc28184aaa56beb839d92be, type: 3}
+  brokenIce: {fileID: 919132149155446097, guid: 4f37d1373de11974c872b4154d5930b7, type: 3}
+  mountain: {fileID: 1185380165875998, guid: 9d200fbd47e9c7f45ad54450ebd25b94, type: 3}
+  winterReeds: {fileID: 919132149155446097, guid: a80b2d699f9d17445823cbe0c0b520a0, type: 3}
+  broadleaf: {fileID: 1458573784885960, guid: 6910e2407cd484a42a0c2598114751a0, type: 3}
+  cabin: {fileID: 1232766363669618, guid: 2b519101e10d4a74580d4c86ac9e03e6, type: 3}
+  well: {fileID: 1649361158825916, guid: 4500da6a464da55408dd1ff2324163a7, type: 3}

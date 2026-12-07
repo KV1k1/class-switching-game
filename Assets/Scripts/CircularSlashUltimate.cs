@@ -14,20 +14,21 @@ public class CircularSlashUltimate : Skill
     public override IEnumerator Use(PlayerLoadout user)
     {
         // First full circle slash
-        SpinSlash(user, false);
+        ClassData weaponClass = user.CurrentClass;
+        SpinSlash(user, weaponClass, false);
         
         yield return new WaitForSeconds(delayBetweenSpins);
 
         // Second full circle slash (flipped 180° for visual variation)
-        SpinSlash(user, true);
+        SpinSlash(user, weaponClass, true);
     }
 
-    void SpinSlash(PlayerLoadout user, bool reverseFx)
+    void SpinSlash(PlayerLoadout user, ClassData weaponClass, bool reverseFx)
     {
         Vector3 spawnPos = user.transform.position + Vector3.up * 1f;
 
         // 1. Apply AOE damage in the enlarged circle[cite: 15]
-        SkillUtil.DamageSphere(user.transform.position, range, damage, user.gameObject);
+        SkillUtil.DamageSphere(user.transform.position, range, damage, user.gameObject, weaponClass: weaponClass);
 
         // 2. Camera impact shake
 

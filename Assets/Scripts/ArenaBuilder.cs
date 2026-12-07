@@ -31,7 +31,7 @@ public class ArenaBuilder : MonoBehaviour
         // HubScene has its own woodland layout built by HubWorldController.
         // Keep this asset-backed tree catalog available there without copying
         // the expedition arena walls and forest ring into the sanctuary.
-        if (SceneManager.GetActiveScene().name == "HubScene") return;
+        if (SceneManager.GetActiveScene().name != ExpeditionScenes.Pinehollow) return;
 
         BuildWalls();
         BuildForestVillage();

@@ -50,9 +50,9 @@ public class PlayerLoadout : MonoBehaviour
 
     void Start()
     {
-        if (SceneManager.GetActiveScene().name == "SampleScene")
+        if (ExpeditionScenes.InExpedition)
             GameProgression.BeginRun();
-        classes = GameProgression.RestoreEquippedClasses(classes, maxClassSlots);
+        classes = GameProgression.RestoreEquippedClasses(classes, maxClassSlots, out active);
         cooldownReady = new float[classes.Length, 4];
         ApplyClass(false);
     }
@@ -88,15 +88,7 @@ public class PlayerLoadout : MonoBehaviour
 
     void ApplyClass(bool glint)
     {
-        if (currentWeapon != null) Destroy(currentWeapon);
-        if (CurrentClass.weaponPrefab != null)
-        {
-            Transform hand = modelAnimator.GetBoneTransform(HumanBodyBones.RightHand);
-            currentWeapon = Instantiate(CurrentClass.weaponPrefab, hand);
-            currentWeapon.transform.localPosition = CurrentClass.weaponPosition;
-            currentWeapon.transform.localRotation = Quaternion.Euler(CurrentClass.weaponRotation);
-            currentWeapon.transform.localScale = CurrentClass.weaponScale;
-        }
+        RefreshEquippedWeapon();
 
         if (glint)
         {
@@ -106,6 +98,18 @@ public class PlayerLoadout : MonoBehaviour
             SkillUtil.FlashDisc(transform.position, 1.8f, CurrentClass.color, 0.35f);
             Fx.Burst(transform.position, CurrentClass.color, 20, 4f, 0.2f, 0.5f);
         }
+    }
+
+    public void RefreshEquippedWeapon()
+    {
+        if (currentWeapon != null)
+        {
+            currentWeapon.SetActive(false);
+            Destroy(currentWeapon);
+        }
+
+        Transform hand = modelAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+        currentWeapon = WeaponAppearance.Create(CurrentClass, hand, GameProgression.IsWeaponForged(CurrentClass));
     }
 
     IEnumerator Flash(Color c)
@@ -141,20 +145,25 @@ public class PlayerLoadout : MonoBehaviour
         return s == null ? 0f : s.cooldown * GameProgression.GetClassCooldownMultiplier(CurrentClass.className);
     }
 
-    public float ScaleSkillDamage(float damage)
+    public float ScaleSkillDamage(float damage, ClassData weaponClass = null)
     {
-        return damage * GameProgression.GetClassSkillDamageMultiplier(CurrentClass.className);
+        weaponClass = weaponClass != null ? weaponClass : CurrentClass;
+        float forgeMultiplier = GameProgression.IsWeaponForged(weaponClass)
+            ? 1f + GameProgression.ForgedWeaponDamageBonusPercent / 100f : 1f;
+        return damage * GameProgression.GetClassSkillDamageMultiplier(weaponClass.className) * forgeMultiplier;
     }
 
     public void PlaySkillAnim(Skill s)
     {
         if (s == null || string.IsNullOrEmpty(s.animation) || modelAnimator == null) return;
-        modelAnimator.CrossFadeInFixedTime(s.animation, 0.08f);
+        int state = Animator.StringToHash(s.animation);
+        if (modelAnimator.HasState(0, state))
+            modelAnimator.CrossFadeInFixedTime(state, 0.12f, 0, 0f);
     }
 
     void TryUseSkill(int slot)
     {
-        if (movement.movementLocked) return;
+        if (movement.movementLocked || GameUI.Instance?.ConsumedPassiveKeyThisFrame(slot) == true) return;
 
         Skill skill = GetSkill(slot);
         if (skill == null) return;
@@ -193,7 +202,7 @@ public class PlayerLoadout : MonoBehaviour
 
         nextSwitchTime = Time.time + switchDelay;
         comboWindowOpen = false;
-        GameProgression.RegisterClassAcquired(newClass);
+        GameProgression.SaveLoadout(this);
         ApplyClass(true);
         if (GameUI.Instance != null)
             GameUI.Instance.ShowNotification($"EQUIPPED: {newClass.className}!\nPress Q to switch classes");

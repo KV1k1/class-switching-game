@@ -14,6 +14,7 @@ public class BulletBarrageSkill : Skill
     {
         PlayerMovement movement = user.GetComponent<PlayerMovement>();
         Transform p = user.transform;
+        ClassData weaponClass = user.CurrentClass;
 
         movement.Launch(Vector3.zero, 0f);   // reuses the lock: player can't move or turn
 
@@ -24,7 +25,7 @@ public class BulletBarrageSkill : Skill
         {
             float angle = Random.Range(-coneAngle * 0.5f, coneAngle * 0.5f);
             Vector3 dir = Quaternion.Euler(0, angle, 0) * p.forward;
-            Projectile.Spawn(p.position + dir * 0.8f, dir, bulletSpeed, damage, Color.cyan, false, user.gameObject);
+            Projectile.Spawn(p.position + dir * 0.8f, dir, bulletSpeed, damage, Color.cyan, false, user.gameObject, weaponClass);
 
             yield return new WaitForSeconds(interval);
             elapsed += interval;

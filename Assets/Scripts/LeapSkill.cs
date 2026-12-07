@@ -15,6 +15,7 @@ public class LeapSkill : Skill
     public override IEnumerator Use(PlayerLoadout user)
     {
         PlayerMovement movement = user.GetComponent<PlayerMovement>();
+        ClassData weaponClass = user.CurrentClass;
 
         float g = Mathf.Abs(movement.gravity);
         float upSpeed = Mathf.Sqrt(2f * g * height);
@@ -44,7 +45,7 @@ public class LeapSkill : Skill
         }
 
         // 3. Deal Landing AOE Damage & Screen Shake
-        SkillUtil.DamageSphere(landingPos, landingRadius, landingDamage, user.gameObject);
+        SkillUtil.DamageSphere(landingPos, landingRadius, landingDamage, user.gameObject, weaponClass: weaponClass);
 
         if (VfxJuice.Instance != null)
         {

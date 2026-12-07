@@ -3,10 +3,14 @@ using UnityEngine;
 
 public class HitFeedback : MonoBehaviour
 {
+    public bool flashOnHit;
     Health health;
     Renderer rend;
     Vector3 baseScale;
     bool punching;
+    Coroutine flash;
+    static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+    static readonly int LegacyColor = Shader.PropertyToID("_Color");
 
     void Awake()
     {
@@ -36,7 +40,24 @@ public class HitFeedback : MonoBehaviour
     void OnDamaged(float amount)
     {
         Fx.Burst(Center, new Color(1f, 0.9f, 0.5f), 6, 4f, 0.15f * baseScale.x, 0.25f);
+        if (flashOnHit && rend != null)
+        {
+            if (flash != null) StopCoroutine(flash);
+            flash = StartCoroutine(Flash());
+        }
         if (!punching) StartCoroutine(Punch());
+    }
+
+    IEnumerator Flash()
+    {
+        var properties = new MaterialPropertyBlock();
+        Color impact = new Color(2.4f, 0.58f, 0.32f);
+        properties.SetColor(BaseColor, impact);
+        properties.SetColor(LegacyColor, impact);
+        rend.SetPropertyBlock(properties);
+        yield return new WaitForSeconds(0.13f);
+        rend.SetPropertyBlock(null);
+        flash = null;
     }
 
     void OnAnyDied(Health who)
@@ -54,7 +75,7 @@ public class HitFeedback : MonoBehaviour
         const float len = 0.12f;
         while (t < len)
         {
-            if (health.IsDead) yield break;   // don't fight the boss death animation
+            if (health.IsDead) break;   // don't fight the boss death animation
             t += Time.deltaTime;
             float k = Mathf.Sin(t / len * Mathf.PI);
             transform.localScale = baseScale * (1f + 0.15f * k);

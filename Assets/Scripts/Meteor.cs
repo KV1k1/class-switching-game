@@ -15,6 +15,7 @@ public class MeteorUltimate : Skill
 
     public override IEnumerator Use(PlayerLoadout user)
     {
+        ClassData weaponClass = user.CurrentClass;
         Vector3 impactCenter = user.transform.position + (user.transform.forward * castDistanceAhead);
         impactCenter.y = 0.05f;
 
@@ -39,7 +40,7 @@ public class MeteorUltimate : Skill
         }
 
         // 4. Apply Damage & Screen Shake
-        SkillUtil.DamageSphere(impactCenter, impactRadius, damage, user.gameObject);
+        SkillUtil.DamageSphere(impactCenter, impactRadius, damage, user.gameObject, weaponClass: weaponClass);
         
         if (VfxJuice.Instance != null)
         {

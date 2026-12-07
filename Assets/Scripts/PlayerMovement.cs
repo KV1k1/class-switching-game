@@ -8,6 +8,9 @@ public class PlayerMovement : MonoBehaviour
     public float stoppingDistance = 0.25f;
     public bool movementLocked;
 
+    static readonly int SpeedParameter = Animator.StringToHash("Speed");
+    const float SpeedDamping = 0.075f;
+
     CharacterController controller;
     Animator animator;
     float verticalVelocity;
@@ -41,6 +44,8 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         InputScheme scheme = InputSchemeSettings.Current;
 
         // Click-to-move uses the left mouse button to set a world-space destination.
@@ -98,11 +103,11 @@ public class PlayerMovement : MonoBehaviour
         moveVelocity.y = verticalVelocity;
         controller.Move(moveVelocity * Time.deltaTime);
 
-        // Update movement animation state
         if (animator != null)
         {
-            float horizontalSpeed = new Vector3(moveVelocity.x, 0, moveVelocity.z).magnitude;
-            animator.SetFloat("Speed", movementLocked ? 0f : horizontalSpeed);
+            Vector3 velocity = controller.velocity;
+            velocity.y = 0f;
+            animator.SetFloat(SpeedParameter, movementLocked ? 0f : velocity.magnitude, SpeedDamping, Time.deltaTime);
         }
     }
 

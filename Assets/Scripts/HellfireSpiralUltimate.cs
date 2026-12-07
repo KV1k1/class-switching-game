@@ -22,6 +22,7 @@ public class HellfireSpiralUltimate : Skill
     {
         PlayerMovement movement = user.GetComponent<PlayerMovement>();
         Transform p = user.transform;
+        ClassData weaponClass = user.CurrentClass;
 
         movement.Launch(Vector3.zero, 0f);
 
@@ -36,8 +37,10 @@ public class HellfireSpiralUltimate : Skill
                 float streamAngle = (360f / streamCount) * i;
                 float finalAngle = streamAngle + currentAngleOffset;
 
-                Vector3 dir = Quaternion.Euler(0, finalAngle, 0) * p.forward;
-                Vector3 spawnPos = p.position + (Vector3.up * 1f) + (dir * 0.8f);
+                Vector3 facing = Vector3.ProjectOnPlane(p.forward, Vector3.up).normalized;
+                Vector3 dir = Quaternion.Euler(0, finalAngle, 0) * facing;
+                // The player pivot is already at body height on the ground.
+                Vector3 spawnPos = p.position + dir * 0.45f;
 
                 if (vfxPrefab != null)
                 {
@@ -51,14 +54,14 @@ public class HellfireSpiralUltimate : Skill
                     VfxProjectile proj = bulletObj.GetComponent<VfxProjectile>();
                     if (proj != null)
                     {
-                        proj.Init(user.gameObject, damage, bulletSpeed);
+                        proj.Init(user.gameObject, damage, bulletSpeed, weaponClass);
                         proj.explosionVfxPrefab = explosionVfxPrefab; // No longer causes an error
                     }
                 }
                 else
                 {
                     // Fallback to basic projectile if no VFX prefab is assigned
-                    Projectile.Spawn(spawnPos, dir, bulletSpeed, damage, new Color(1f, 0.4f, 0f), false, user.gameObject);
+                    Projectile.Spawn(spawnPos, dir, bulletSpeed, damage, new Color(1f, 0.4f, 0f), false, user.gameObject, weaponClass);
                 }
             }
 

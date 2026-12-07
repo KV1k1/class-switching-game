@@ -5,6 +5,8 @@ using UnityEngine.SceneManagement;
 
 public class EnemySpawner : MonoBehaviour
 {
+    public const string AwaitGuardianObjective = "Survive the zombie horde until the Guardian arrives.";
+
     public GameObject enemyPrefab;
     public float spawnInterval = 1.7f;
     [Min(0.2f)] public float minimumSpawnInterval = 0.75f;
@@ -20,14 +22,17 @@ public class EnemySpawner : MonoBehaviour
     float expeditionStartTime;
 
     bool finalWaveActive = false;
-    List<GameObject> finalWaveEnemies = new List<GameObject>();
+    readonly List<Health> finalWaveEnemies = new List<Health>();
     System.Action onFinalWaveDefeated;
+    int displayedSurvivors = -1;
+
+    public bool WaitingForGuardian => timedBoss != null && !timedBoss.gameObject.activeSelf;
 
     void Awake()
     {
         if (SceneManager.GetActiveScene().name != "SampleScene") return;
 
-        timedBoss = FindFirstObjectByType<BossAI>();
+        timedBoss = FindAnyObjectByType<BossAI>();
         if (timedBoss != null) timedBoss.gameObject.SetActive(false);
     }
 
@@ -79,7 +84,10 @@ public class EnemySpawner : MonoBehaviour
         timedBoss.gameObject.SetActive(true);
         timedBoss.BeginEncounter(player);
         if (GameUI.Instance != null)
+        {
+            GameUI.Instance.SetExpeditionObjective("Defeat the Guardian.");
             GameUI.Instance.ShowExpeditionStatus("BOSS ENCOUNTER: " + timedBoss.bossName + " has arrived", 4f);
+        }
     }
 
     void Spawn()
@@ -130,6 +138,7 @@ public class EnemySpawner : MonoBehaviour
 
         finalWaveActive = true;
         finalWaveEnemies.Clear();
+        displayedSurvivors = -1;
 
         if (player == null) yield break;
 
@@ -152,7 +161,7 @@ public class EnemySpawner : MonoBehaviour
                 chaseScript.speed *= speedMultiplier;
             }
 
-            finalWaveEnemies.Add(zombie);
+            finalWaveEnemies.Add(zombie.GetComponent<Health>());
         }
     }
 
@@ -163,11 +172,22 @@ public class EnemySpawner : MonoBehaviour
         // Clean up destroyed/null enemies from our tracking list
         finalWaveEnemies.RemoveAll(e => e == null);
 
-        // Once all 20 zombies are defeated, trigger victory
+        // Keep the existing death animation delay before revealing the portal.
         if (finalWaveEnemies.Count == 0)
         {
             finalWaveActive = false;
             onFinalWaveDefeated?.Invoke();
+            return;
         }
+
+        int survivors = 0;
+        foreach (Health enemy in finalWaveEnemies)
+            if (!enemy.IsDead) survivors++;
+        if (survivors == displayedSurvivors) return;
+
+        displayedSurvivors = survivors;
+        GameUI.Instance?.SetExpeditionObjective(survivors > 0
+            ? $"Clear the final wave. Zombies remaining: {survivors}."
+            : "Final wave cleared. The return portal is opening.");
     }
 }

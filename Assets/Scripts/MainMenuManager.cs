@@ -1,23 +1,17 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using TMPro;
 
 public class MainMenuManager : MonoBehaviour
 {
     Transform menuRoot;
     GameObject settingsPanel;
-    TMP_Text currentSchemeText;
+    Text currentSchemeText;
+    Button clickButton, wasdButton;
 
     void Start()
     {
         BuildSettingsMenu();
-    }
-
-    void Update()
-    {
-        if (currentSchemeText != null)
-            currentSchemeText.text = "Current input: " + SchemeName(InputSchemeSettings.Current);
     }
 
     public void PlayGame()
@@ -43,107 +37,95 @@ public class MainMenuManager : MonoBehaviour
         }
 
         menuRoot = playButton.transform.parent;
-        RectTransform playRect = playButton.GetComponent<RectTransform>();
-        RectTransform quitRect = quitButton.GetComponent<RectTransform>();
-        const float buttonSpacing = 98f;
-        Vector2 playPosition = playRect.anchoredPosition;
-
-        // Normalize the existing Quit button to the Play button's bounds and
-        // place all three menu actions on the same vertical centerline.
-        quitRect.anchorMin = playRect.anchorMin;
-        quitRect.anchorMax = playRect.anchorMax;
-        quitRect.pivot = playRect.pivot;
-        quitRect.sizeDelta = playRect.sizeDelta;
-        quitRect.localScale = playRect.localScale;
-        quitRect.anchoredPosition = playPosition + Vector2.down * (buttonSpacing * 2f);
-
-        TMP_Text labelTemplate = playButton.GetComponentInChildren<TMP_Text>();
-        if (labelTemplate == null)
+        CanvasScaler scaler = menuRoot.GetComponent<CanvasScaler>();
+        if (scaler != null)
         {
-            Debug.LogError("The main menu buttons need a TextMeshPro label to build Settings.");
-            return;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         }
 
-        labelTemplate.text = "Play";
-        TMP_Text quitLabel = quitButton.GetComponentInChildren<TMP_Text>();
-        if (quitLabel != null)
+        foreach (TMPro.TMP_Text oldTitle in menuRoot.GetComponentsInChildren<TMPro.TMP_Text>())
+            oldTitle.enabled = false;
+        Image sceneArt = menuRoot.Find("Panel")?.GetComponent<Image>();
+        if (sceneArt != null)
         {
-            quitLabel.text = "Quit";
-            RectTransform playLabelRect = labelTemplate.rectTransform;
-            RectTransform quitLabelRect = quitLabel.rectTransform;
-            quitLabelRect.anchorMin = playLabelRect.anchorMin;
-            quitLabelRect.anchorMax = playLabelRect.anchorMax;
-            quitLabelRect.pivot = playLabelRect.pivot;
-            quitLabelRect.sizeDelta = playLabelRect.sizeDelta;
-            quitLabelRect.anchoredPosition = playLabelRect.anchoredPosition;
-            quitLabelRect.localScale = playLabelRect.localScale;
-            quitLabelRect.localRotation = playLabelRect.localRotation;
+            sceneArt.color = Color.white;
+            sceneArt.raycastTarget = false;
+            sceneArt.preserveAspect = true;
         }
 
-        Button settingsButton = CloneStyledButton(playButton, menuRoot, "SettingsButton", "Settings");
-        RectTransform settingsRect = settingsButton.GetComponent<RectTransform>();
-        settingsRect.anchoredPosition = playPosition + Vector2.down * buttonSpacing;
-        settingsButton.onClick.AddListener(OpenSettings);
+        Image fade = GameUiTheme.CreateImage(menuRoot, "Bottom Shade", new Color32(9, 12, 24, 245));
+        fade.rectTransform.SetSiblingIndex(1);
+        fade.rectTransform.anchorMin = Vector2.zero;
+        fade.rectTransform.anchorMax = new Vector2(1f, 0.52f);
+        fade.rectTransform.offsetMin = fade.rectTransform.offsetMax = Vector2.zero;
+        GameUiTheme.Gradient(fade, true);
 
-        settingsPanel = new GameObject("Settings Window", typeof(RectTransform), typeof(Image));
-        settingsPanel.transform.SetParent(menuRoot, false);
-        RectTransform panelRect = settingsPanel.GetComponent<RectTransform>();
-        panelRect.anchorMin = Vector2.zero;
-        panelRect.anchorMax = Vector2.one;
-        panelRect.offsetMin = Vector2.zero;
-        panelRect.offsetMax = Vector2.zero;
-        Image background = settingsPanel.GetComponent<Image>();
-        background.color = new Color(0.035f, 0.025f, 0.055f, 0.97f);
-        background.raycastTarget = true;
+        Image pedestal = GameUiTheme.Plate(GameUiTheme.CreateImage(menuRoot, "Menu Actions", Color.white), Color.white);
+        pedestal.rectTransform.anchorMin = pedestal.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+        pedestal.rectTransform.anchoredPosition = new Vector2(0f, 190f);
+        pedestal.rectTransform.sizeDelta = new Vector2(348f, 270f);
+        ConfigureAction(playButton.GetComponent<Button>(), pedestal.transform, "Play", new Vector2(0f, 79f), GameUiTheme.Gold);
+        NewAction(pedestal.transform, "SettingsButton", "Settings", Vector2.zero, OpenSettings);
+        ConfigureAction(quitButton.GetComponent<Button>(), pedestal.transform, "Quit", new Vector2(0f, -79f), Color.white);
 
-        CreateText(labelTemplate, settingsPanel.transform, "SETTINGS", new Vector2(0f, 285f), 52f, new Vector2(900f, 100f));
-        currentSchemeText = CreateText(labelTemplate, settingsPanel.transform, "", new Vector2(0f, 180f), 30f, new Vector2(900f, 70f));
-
-        Button clickButton = CloneStyledButton(playButton, settingsPanel.transform, "ClickToMoveButton", "Click-to-Move");
-        clickButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 70f);
-        clickButton.onClick.AddListener(() => InputSchemeSettings.Set(InputScheme.ClickToMove));
-
-        Button wasdButton = CloneStyledButton(playButton, settingsPanel.transform, "WASDButton", "WASD");
-        wasdButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -35f);
-        wasdButton.onClick.AddListener(() => InputSchemeSettings.Set(InputScheme.Wasd));
-
-        Button backButton = CloneStyledButton(playButton, settingsPanel.transform, "BackButton", "Back");
-        backButton.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -185f);
-        backButton.onClick.AddListener(CloseSettings);
-
+        Image overlay = GameUiTheme.CreateImage(menuRoot, "Settings Window", GameUiTheme.Scrim, true);
+        GameUiTheme.Stretch(overlay.rectTransform);
+        settingsPanel = overlay.gameObject;
+        Image panel = GameUiTheme.Plate(GameUiTheme.CreateImage(overlay.transform, "Settings Panel", Color.white), Color.white);
+        GameUiTheme.Box(panel.rectTransform, Vector2.zero, new Vector2(760f, 475f));
+        Text title = GameUiTheme.Label(panel.transform, "Settings Title", "Settings", 56, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        GameUiTheme.Title(title);
+        GameUiTheme.Box(title.rectTransform, new Vector2(0f, 145f), new Vector2(660f, 80f));
+        GameUiTheme.Rule(panel.transform, 88f, 650f, GameUiTheme.Brass);
+        currentSchemeText = GameUiTheme.Label(panel.transform, "Current Input", "", 25, TextAnchor.MiddleCenter, GameUiTheme.Muted);
+        GameUiTheme.Box(currentSchemeText.rectTransform, new Vector2(0f, 42f), new Vector2(650f, 51f));
+        clickButton = NewAction(panel.transform, "ClickToMoveButton", "Click-to-Move", new Vector2(-165f, -37f), () => SelectScheme(InputScheme.ClickToMove));
+        wasdButton = NewAction(panel.transform, "WASDButton", "WASD", new Vector2(165f, -37f), () => SelectScheme(InputScheme.Wasd));
+        NewAction(panel.transform, "BackButton", "Back", new Vector2(0f, -143f), CloseSettings);
+        RefreshSettings();
         settingsPanel.SetActive(false);
     }
 
-    Button CloneStyledButton(GameObject template, Transform parent, string objectName, string label)
+    static Button NewAction(Transform parent, string name, string label, Vector2 position, UnityEngine.Events.UnityAction onClick)
     {
-        GameObject buttonObject = Instantiate(template, parent, false);
-        buttonObject.name = objectName;
-        Button button = buttonObject.GetComponent<Button>();
-        button.onClick = new Button.ButtonClickedEvent();
-        TMP_Text buttonLabel = buttonObject.GetComponentInChildren<TMP_Text>();
-        if (buttonLabel != null) buttonLabel.text = label;
+        var button = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button)).GetComponent<Button>();
+        ConfigureAction(button, parent, label, position, Color.white);
+        button.onClick.AddListener(onClick);
         return button;
     }
 
-    TMP_Text CreateText(TMP_Text template, Transform parent, string value, Vector2 position, float fontSize, Vector2 dimensions)
+    static void ConfigureAction(Button button, Transform parent, string label, Vector2 position, Color tint)
     {
-        TMP_Text text = Instantiate(template, parent, false);
-        text.name = value + " Text";
-        text.text = value;
-        text.fontSize = fontSize;
-        text.raycastTarget = false;
-        RectTransform rect = text.rectTransform;
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = dimensions;
-        rect.localScale = Vector3.one;
-        return text;
+        button.transform.SetParent(parent, false);
+        button.transform.localScale = Vector3.one;
+        GameUiTheme.Box((RectTransform)button.transform, position, new Vector2(288f, 61f));
+        GameUiTheme.StyleButton(button, tint);
+        Text text = GameUiTheme.Label(button.transform, "Label", label, 28, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        GameUiTheme.Title(text);
+        GameUiTheme.Stretch(text.rectTransform);
+    }
+
+    void SelectScheme(InputScheme scheme)
+    {
+        InputSchemeSettings.Set(scheme);
+        RefreshSettings();
+    }
+
+    void RefreshSettings()
+    {
+        InputScheme scheme = InputSchemeSettings.Current;
+        currentSchemeText.text = "Input  ·  " + SchemeName(scheme);
+        clickButton.image.color = scheme == InputScheme.ClickToMove ? GameUiTheme.Gold : Color.white;
+        wasdButton.image.color = scheme == InputScheme.Wasd ? GameUiTheme.Gold : Color.white;
     }
 
     public void OpenSettings()
     {
-        if (settingsPanel != null) settingsPanel.SetActive(true);
+        if (settingsPanel == null) return;
+        RefreshSettings();
+        settingsPanel.SetActive(true);
     }
 
     public void CloseSettings()

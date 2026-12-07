@@ -1,19 +1,26 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public static class SkillUtil
 {
-    public static void DamageSphere(Vector3 center, float radius, float damage, GameObject ignore, bool targetPlayer = false)
+    public static void DamageSphere(Vector3 center, float radius, float damage, GameObject ignore,
+        bool targetPlayer = false, Health directHit = null, ClassData weaponClass = null)
     {
         PlayerLoadout attacker = !targetPlayer && ignore != null ? ignore.GetComponent<PlayerLoadout>() : null;
-        if (attacker != null) damage = attacker.ScaleSkillDamage(damage);
+        if (attacker != null) damage = attacker.ScaleSkillDamage(damage, weaponClass);
+
+        var damaged = new HashSet<Health>();
+        if (directHit != null && directHit.gameObject != ignore && directHit.CompareTag("Player") == targetPlayer)
+        {
+            damaged.Add(directHit);
+            directHit.TakeDamage(damage);
+        }
 
         foreach (Collider hit in Physics.OverlapSphere(center, radius))
         {
-            if (hit.gameObject == ignore) continue;
-            if (hit.CompareTag("Player") != targetPlayer) continue;
-
-            Health h = hit.GetComponent<Health>();
-            if (h != null) h.TakeDamage(damage);
+            Health h = hit.GetComponentInParent<Health>();
+            if (h == null || h.gameObject == ignore || h.CompareTag("Player") != targetPlayer) continue;
+            if (damaged.Add(h)) h.TakeDamage(damage);
         }
     }
 

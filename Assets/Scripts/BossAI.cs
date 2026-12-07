@@ -199,6 +199,7 @@ public class BossAI : MonoBehaviour
     {
         GameProgression.MarkFirstBossDefeated();
         GameUI.Instance.HideBossBar();
+        GameUI.Instance.SetExpeditionObjective("The Guardian has fallen. Prepare for the final wave.");
         if (anim != null) anim.speed = 0f;
 
         // 1. Unlock the class and show the unlock notification
@@ -226,7 +227,7 @@ public class BossAI : MonoBehaviour
 
         // 4. Trigger the final wave countdown safely
         Transform runPlayer = player;
-        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+        EnemySpawner spawner = FindAnyObjectByType<EnemySpawner>();
         if (spawner != null)
         {
             spawner.SpawnFinalWave(20, 1.5f, () => CompleteRun(runPlayer));
@@ -245,7 +246,7 @@ public class BossAI : MonoBehaviour
         PlayerLoadout loadout = runPlayer != null ? runPlayer.GetComponent<PlayerLoadout>() : null;
         PlayerExperience experience = runPlayer != null ? runPlayer.GetComponent<PlayerExperience>() : null;
         int returnedMasteryResource = GameProgression.SaveCompletedRun(
-            loadout != null ? loadout.classes : null,
+            loadout,
             experience != null ? experience.currentLevel : 1);
         runLog.memoryShardsBanked = returnedMasteryResource;
 
@@ -257,6 +258,9 @@ public class BossAI : MonoBehaviour
             ArchivistNpcController.SpawnAtReturnPortal(returnPortal.transform.position, runPlayer);
 
         if (GameUI.Instance != null)
+        {
+            GameUI.Instance.SetExpeditionObjective("Return to the Sanctuary through the portal in the village plaza.");
             GameUI.Instance.ShowExpeditionReport(runLog, archivistRescued);
+        }
     }
 }

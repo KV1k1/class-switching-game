@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using System.Collections.Generic;
 using System.Collections;
 
-public class GameUI : MonoBehaviour
+public partial class GameUI : MonoBehaviour
 {
     public static GameUI Instance;
     static Sprite thoughtDotSprite;
@@ -46,7 +46,9 @@ public class GameUI : MonoBehaviour
     Text experienceText, masteryResourceText;
     Text expeditionTimerText;
     Text expeditionStatusText;
+    Text expeditionObjectiveText;
     Text pickupPromptText;
+    GameObject notification;
     GameObject levelUpScreen;
     RunPassive[] offeredPassives = new RunPassive[3];
     Button[] passiveChoiceButtons = new Button[3];
@@ -60,8 +62,12 @@ public class GameUI : MonoBehaviour
     string selectedMasteryClass;
     int selectedMasteryPage;
     bool archivistMenuOpen;
+    GameObject questOfferPanel;
+    Text questGiverText, questTitleText, questDescriptionText;
+    System.Action acceptQuest;
     float expeditionStartedAt;
     Coroutine expeditionStatusRoutine;
+    int passiveSelectionFrame = -1;
 
     void Awake()
     {
@@ -71,7 +77,7 @@ public class GameUI : MonoBehaviour
 
     void Start()
     {
-        font = Font.CreateDynamicFontFromOSFont("Arial", 16);
+        font = GameUiTheme.Body;
 
         GameObject canvasObj = new GameObject("GameUI Canvas");
         Canvas canvas = canvasObj.AddComponent<Canvas>();
@@ -82,173 +88,70 @@ public class GameUI : MonoBehaviour
         CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         Transform root = canvasObj.transform;
         uiRoot = root;
 
         playerExperience = playerHealth.GetComponent<PlayerExperience>();
-        bool inExpedition = SceneManager.GetActiveScene().name == "SampleScene";
+        bool inExpedition = ExpeditionScenes.InExpedition;
 
-        // Run XP bar, directly under the health bar
-        Image experienceBg = NewImage(root, "Experience Bar", new Color(0f, 0f, 0f, 0.65f));
-        experienceBg.gameObject.SetActive(inExpedition);
-        RectTransform experienceBgRect = experienceBg.rectTransform;
-        experienceBgRect.anchorMin = experienceBgRect.anchorMax = new Vector2(0f, 1f);
-        experienceBgRect.pivot = new Vector2(0f, 1f);
-        experienceBgRect.anchoredPosition = new Vector2(40f, -88f);
-        experienceBgRect.sizeDelta = new Vector2(420f, 28f);
-        Outline experienceBorder = experienceBg.gameObject.AddComponent<Outline>();
-        experienceBorder.effectColor = Color.white;
-        experienceBorder.effectDistance = new Vector2(2f, 2f);
-
-        Image experienceFillImage = NewImage(experienceBg.transform, "Fill", new Color(0.15f, 0.65f, 0.95f));
-        experienceFill = experienceFillImage.rectTransform;
-        Stretch(experienceFill);
-        experienceText = NewText(experienceBg.transform, "Experience Text", "", 20, TextAnchor.MiddleCenter, Color.white);
-        Stretch(experienceText.rectTransform);
-
-        masteryResourceText = NewText(root, "Run Mastery Resource", "", 22, TextAnchor.MiddleLeft, new Color(0.84f, 0.76f, 0.98f));
-        masteryResourceText.rectTransform.anchorMin = masteryResourceText.rectTransform.anchorMax = new Vector2(0f, 1f);
-        masteryResourceText.rectTransform.pivot = new Vector2(0f, 1f);
-        masteryResourceText.rectTransform.anchoredPosition = new Vector2(40f, -122f);
-        masteryResourceText.rectTransform.sizeDelta = new Vector2(420f, 30f);
-        masteryResourceText.gameObject.SetActive(inExpedition);
-
-        expeditionTimerText = NewText(root, "Expedition Timer", "EXPEDITION  00:00", 22, TextAnchor.MiddleLeft, Color.white);
-        expeditionTimerText.rectTransform.anchorMin = expeditionTimerText.rectTransform.anchorMax = new Vector2(0f, 1f);
-        expeditionTimerText.rectTransform.pivot = new Vector2(0f, 1f);
-        expeditionTimerText.rectTransform.anchoredPosition = new Vector2(40f, -158f);
-        expeditionTimerText.rectTransform.sizeDelta = new Vector2(420f, 30f);
-        expeditionTimerText.gameObject.SetActive(inExpedition);
-        expeditionStartedAt = Time.time;
-
-        expeditionStatusText = NewText(root, "Expedition Status", "", 18, TextAnchor.MiddleLeft, new Color(1f, 0.88f, 0.65f));
-        expeditionStatusText.rectTransform.anchorMin = expeditionStatusText.rectTransform.anchorMax = new Vector2(0f, 1f);
-        expeditionStatusText.rectTransform.pivot = new Vector2(0f, 1f);
-        expeditionStatusText.rectTransform.anchoredPosition = new Vector2(40f, -190f);
-        expeditionStatusText.rectTransform.sizeDelta = new Vector2(560f, 30f);
-        expeditionStatusText.gameObject.SetActive(false);
-
-        pickupPromptText = NewText(root, "Pickup Prompt", "", 32, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.25f));
-        SetBox(pickupPromptText.rectTransform, new Vector2(0f, 205f), new Vector2(1100f, 60f));
-
-        // Red flash over the whole screen when hit
-        flash = NewImage(root, "Damage Flash", new Color(1f, 0f, 0f, 0f));
+        flash = NewImage(root, "Damage Flash", Color.clear);
         Stretch(flash.rectTransform);
         flash.raycastTarget = false;
-
-        // Player health bar, top left
-        Image bg = NewImage(root, "Health Bar", new Color(0f, 0f, 0f, 0.6f));
-        RectTransform bgr = bg.rectTransform;
-        bgr.anchorMin = bgr.anchorMax = new Vector2(0, 1);
-        bgr.pivot = new Vector2(0, 1);
-        bgr.anchoredPosition = new Vector2(40, -40);
-        bgr.sizeDelta = new Vector2(420, 40);
-        Outline border = bg.gameObject.AddComponent<Outline>();
-        border.effectColor = Color.white;
-        border.effectDistance = new Vector2(3, 3);
-
-        Image fill = NewImage(bg.transform, "Fill", new Color(0.8f, 0.1f, 0.1f));
-        healthFill = fill.rectTransform;
-        Stretch(healthFill);
-
-        healthText = NewText(bg.transform, "HP Text", "", 26, TextAnchor.MiddleCenter, Color.white);
-        Stretch(healthText.rectTransform);
-
-        // Boss bar, top center (hidden until the boss wakes up)
-        Image bossBg = NewImage(root, "Boss Bar", new Color(0f, 0f, 0f, 0.7f));
-        bossBar = bossBg.gameObject;
-        RectTransform bbr = bossBg.rectTransform;
-        bbr.anchorMin = bbr.anchorMax = new Vector2(0.5f, 1f);
-        bbr.pivot = new Vector2(0.5f, 1f);
-        bbr.anchoredPosition = new Vector2(0, -40);
-        bbr.sizeDelta = new Vector2(900, 40);
-        Outline bossBorder = bossBar.AddComponent<Outline>();
-        bossBorder.effectColor = Color.white;
-        bossBorder.effectDistance = new Vector2(3, 3);
-
-        Image bossFillImg = NewImage(bossBg.transform, "Fill", new Color(0.55f, 0.1f, 0.65f));
-        bossFill = bossFillImg.rectTransform;
-        Stretch(bossFill);
-
-        bossNameText = NewText(bossBg.transform, "Boss Name", "", 26, TextAnchor.MiddleCenter, Color.white);
-        Stretch(bossNameText.rectTransform);
-        bossBar.SetActive(false);
-
-        // Pause Screen
-        pauseScreen = new GameObject("Pause Screen");
-        pauseScreen.transform.SetParent(root, false);
-        Image pauseDim = pauseScreen.AddComponent<Image>();
-        pauseDim.color = new Color(0f, 0f, 0f, 0.85f);
-        Stretch(pauseDim.rectTransform);
-
-        Text pauseTitle = NewText(pauseScreen.transform, "Title", "PAUSED", 90, TextAnchor.MiddleCenter, Color.white);
-        SetBox(pauseTitle.rectTransform, new Vector2(0, 60), new Vector2(800, 150));
-
-        Text pauseSub = NewText(pauseScreen.transform, "Sub", "Press ESC to Resume\nPress BACKSPACE to Quit", 30, TextAnchor.MiddleCenter, Color.gray);
-        SetBox(pauseSub.rectTransform, new Vector2(0, -35), new Vector2(800, 80));
-        pauseSchemeText = NewText(pauseScreen.transform, "Input Scheme", "", 28, TextAnchor.MiddleCenter, Color.white);
-        SetBox(pauseSchemeText.rectTransform, new Vector2(0, -115), new Vector2(900, 45));
-        CreateButton(pauseScreen.transform, "Click-to-Move", new Vector2(0, -180), () => SetInputScheme(InputScheme.ClickToMove));
-        CreateButton(pauseScreen.transform, "WASD", new Vector2(0, -245), () => SetInputScheme(InputScheme.Wasd));
-        CreateButton(pauseScreen.transform, "Resume", new Vector2(0, -320), TogglePause);
+        BuildExpeditionHud(root, inExpedition);
+        Transform pause = BuildModal(root, "Pause Screen", new Vector2(650, 505), out pauseScreen);
+        Text pauseTitle = NewText(pause, "Title", "Paused", 54, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        GameUiTheme.Title(pauseTitle);
+        SetBox(pauseTitle.rectTransform, new Vector2(0, 174), new Vector2(550, 76));
+        GameUiTheme.Rule(pause, 118, 550, GameUiTheme.Brass);
+        pauseSchemeText = NewText(pause, "Input Scheme", "", 23, TextAnchor.MiddleCenter, GameUiTheme.Muted);
+        SetBox(pauseSchemeText.rectTransform, new Vector2(0, 66), new Vector2(550, 42));
+        CreateButton(pause, "Click-to-Move", new Vector2(-132, 0), () => SetInputScheme(InputScheme.ClickToMove), new Vector2(244, 56));
+        CreateButton(pause, "WASD", new Vector2(132, 0), () => SetInputScheme(InputScheme.Wasd), new Vector2(244, 56));
+        CreateButton(pause, "Resume", new Vector2(0, -105), TogglePause, new Vector2(508, 60));
+        Text pauseHelp = NewText(pause, "Pause Controls", "Esc  Resume     ·     Backspace  Quit", 18, TextAnchor.MiddleCenter, GameUiTheme.Muted);
+        SetBox(pauseHelp.rectTransform, new Vector2(0, -178), new Vector2(570, 40));
         pauseScreen.SetActive(false);
 
-        // End screen (hidden until needed)
-        endScreen = new GameObject("End Screen");
-        endScreen.transform.SetParent(root, false);
-        Image dim = endScreen.AddComponent<Image>();
-        dim.color = new Color(0f, 0f, 0f, 0.75f);
-        Stretch(dim.rectTransform);
-
-        endTitle = NewText(endScreen.transform, "Title", "", 110, TextAnchor.MiddleCenter, Color.white);
-        SetBox(endTitle.rectTransform, new Vector2(0, 60), new Vector2(1400, 200));
-        endSub = NewText(endScreen.transform, "Sub", "", 40, TextAnchor.MiddleCenter, Color.white);
-        SetBox(endSub.rectTransform, new Vector2(0, -80), new Vector2(1400, 80));
+        Transform ending = BuildModal(root, "End Screen", new Vector2(745, 520), out endScreen);
+        endTitle = NewText(ending, "Title", "", 60, TextAnchor.MiddleCenter, GameUiTheme.Ruby);
+        GameUiTheme.Title(endTitle);
+        SetBox(endTitle.rectTransform, new Vector2(0, 165), new Vector2(660, 89));
+        GameUiTheme.Rule(ending, 105, 640, GameUiTheme.Brass);
+        endSub = NewText(ending, "Sub", "", 24, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        SetBox(endSub.rectTransform, new Vector2(0, -40), new Vector2(640, 250));
         endScreen.SetActive(false);
 
-        expeditionReportScreen = new GameObject("Expedition Report Screen");
-        expeditionReportScreen.transform.SetParent(root, false);
-        Image reportDim = expeditionReportScreen.AddComponent<Image>();
-        reportDim.color = new Color(0f, 0f, 0f, 0.86f);
-        Stretch(reportDim.rectTransform);
-        expeditionReportTitle = NewText(expeditionReportScreen.transform,
-            "Expedition Report Title", "EXPEDITION REPORT", 66, TextAnchor.MiddleCenter, Color.white);
-        SetBox(expeditionReportTitle.rectTransform, new Vector2(0f, 260f), new Vector2(1500f, 100f));
-        expeditionReportDetails = NewText(expeditionReportScreen.transform,
-            "Expedition Report Details", "", 38, TextAnchor.MiddleCenter, new Color(0.93f, 0.9f, 0.83f));
-        SetBox(expeditionReportDetails.rectTransform, new Vector2(0f, 15f), new Vector2(1400f, 360f));
-        CreateButton(expeditionReportScreen.transform, "CONTINUE TO PORTAL", new Vector2(0f, -270f),
-            CloseExpeditionReport, new Vector2(420f, 64f));
+        Transform report = BuildModal(root, "Expedition Report Screen", new Vector2(820, 560), out expeditionReportScreen);
+        expeditionReportTitle = NewText(report, "Expedition Report Title", "Expedition Report", 45, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        GameUiTheme.Title(expeditionReportTitle);
+        SetBox(expeditionReportTitle.rectTransform, new Vector2(0f, 192f), new Vector2(740f, 72f));
+        GameUiTheme.Rule(report, 140, 708, GameUiTheme.Brass);
+        expeditionReportDetails = NewText(report, "Expedition Report Details", "", 24, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        SetBox(expeditionReportDetails.rectTransform, new Vector2(0f, -12f), new Vector2(704f, 278f));
+        CreateButton(report, "Continue to Portal", new Vector2(0f, -212f),
+            CloseExpeditionReport, new Vector2(360f, 58f));
         expeditionReportScreen.SetActive(false);
 
-        // Level-up screen is built at runtime so each level presents three passive choices.
-        levelUpScreen = new GameObject("Level Up Screen");
-        levelUpScreen.transform.SetParent(root, false);
-        Image levelUpDim = levelUpScreen.AddComponent<Image>();
-        levelUpDim.color = new Color(0f, 0f, 0f, 0.88f);
-        Stretch(levelUpDim.rectTransform);
-
-        Text levelUpTitle = NewText(levelUpScreen.transform, "Level Up Title", "LEVEL UP!", 82, TextAnchor.MiddleCenter, Color.white);
-        SetBox(levelUpTitle.rectTransform, new Vector2(0f, 210f), new Vector2(1000f, 120f));
-        Text levelUpSubtitle = NewText(levelUpScreen.transform, "Level Up Subtitle", "Choose a passive for this run", 32, TextAnchor.MiddleCenter, Color.gray);
-        SetBox(levelUpSubtitle.rectTransform, new Vector2(0f, 125f), new Vector2(1000f, 70f));
-
-        passiveChoiceButtons[0] = CreateButton(levelUpScreen.transform, "", new Vector2(-390f, 0f), () => ChoosePassive(0), new Vector2(340f, 150f));
-        passiveChoiceButtons[1] = CreateButton(levelUpScreen.transform, "", new Vector2(0f, 0f), () => ChoosePassive(1), new Vector2(340f, 150f));
-        passiveChoiceButtons[2] = CreateButton(levelUpScreen.transform, "", new Vector2(390f, 0f), () => ChoosePassive(2), new Vector2(340f, 150f));
-        levelUpScreen.SetActive(false);
+        BuildPassiveChoices(root);
 
         playerHealth.Damaged += OnPlayerDamaged;
 
         if (SceneManager.GetActiveScene().name == "HubScene")
             HubWorldController.Initialize(playerHealth);
-        else if (SceneManager.GetActiveScene().name == "SampleScene")
-            ArchivistNpcController.SpawnForFirstExpedition(playerHealth);
+        else if (SceneManager.GetActiveScene().name == ExpeditionScenes.Pinehollow)
+        {
+            ArchivistNpcController archivist = ArchivistNpcController.SpawnForFirstExpedition(playerHealth);
+            SetExpeditionObjective(archivist != null && !GameProgression.ArchivistQuestAccepted
+                ? "Follow the plank trail and speak to the Archivist in the village plaza."
+                : EnemySpawner.AwaitGuardianObjective);
+        }
     }
 
     void OnDestroy()
     {
         if (playerHealth != null) playerHealth.Damaged -= OnPlayerDamaged;
+        if (forgePreview != null) forgePreview.Dispose();
     }
 
     void OnPlayerDamaged(float amount)
@@ -258,6 +161,19 @@ public class GameUI : MonoBehaviour
 
     void Update()
     {
+        if (blacksmithMenu != null && blacksmithMenu.activeSelf)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) CloseBlacksmithMenu();
+            return;
+        }
+
+        if (acceptQuest != null)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) CloseQuestOffer(false);
+            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) CloseQuestOffer(true);
+            return;
+        }
+
         if (expeditionReportOpen)
         {
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return))
@@ -280,18 +196,25 @@ public class GameUI : MonoBehaviour
         if (pauseSchemeText != null)
             pauseSchemeText.text = "Input scheme: " + SchemeName(InputSchemeSettings.Current);
 
-        if (playerExperience != null && SceneManager.GetActiveScene().name == "SampleScene")
+        if (playerExperience != null && experienceFill != null)
         {
             experienceFill.anchorMax = new Vector2(
                 Mathf.Clamp01((float)playerExperience.currentExperience / playerExperience.experienceToNextLevel), 1f);
-            experienceText.text = "LV " + playerExperience.currentLevel + "   XP " +
-                playerExperience.currentExperience + " / " + playerExperience.experienceToNextLevel;
-            masteryResourceText.text = "MEMORY SHARDS  " + GameProgression.RunMasteryResource;
+            levelText.text = "LEVEL " + playerExperience.currentLevel;
+            experienceText.text = playerExperience.currentExperience + " / " + playerExperience.experienceToNextLevel + " XP";
+            masteryResourceText.text = GameProgression.RunMasteryResource + " Memory Shards";
             int elapsedSeconds = Mathf.Max(0, Mathf.FloorToInt(Time.time - expeditionStartedAt));
-            expeditionTimerText.text = "EXPEDITION  " + (elapsedSeconds / 60).ToString("00") + ":" + (elapsedSeconds % 60).ToString("00");
+            expeditionTimerText.text = "Time  " + (elapsedSeconds / 60).ToString("00") + ":" + (elapsedSeconds % 60).ToString("00");
 
-            if (!ended && playerExperience.PendingLevelChoices > 0 && !levelUpScreen.activeSelf)
+            if (!ended && !isPaused && playerExperience.PendingLevelChoices > 0 && !levelUpScreen.activeSelf)
                 ShowLevelUpChoices();
+        }
+
+        if (levelUpScreen.activeSelf)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1)) ChoosePassive(0);
+            else if (Input.GetKeyDown(KeyCode.Alpha2)) ChoosePassive(1);
+            else if (Input.GetKeyDown(KeyCode.Alpha3)) ChoosePassive(2);
         }
 
         if (archivistMenuOpen) RenderArchivistMenu();
@@ -305,7 +228,7 @@ public class GameUI : MonoBehaviour
 
         float fraction = Mathf.Clamp01(playerHealth.Current / playerHealth.maxHealth);
         healthFill.anchorMax = new Vector2(fraction, 1f);
-        healthText.text = "HP  " + Mathf.CeilToInt(playerHealth.Current) + " / " + Mathf.CeilToInt(playerHealth.maxHealth);
+        healthText.text = Mathf.CeilToInt(playerHealth.Current) + " / " + Mathf.CeilToInt(playerHealth.maxHealth);
 
         if (bossHealth != null)
             bossFill.anchorMax = new Vector2(Mathf.Clamp01(bossHealth.Current / bossHealth.maxHealth), 1f);
@@ -330,6 +253,7 @@ public class GameUI : MonoBehaviour
     void TogglePause()
     {
         isPaused = !isPaused;
+        if (isPaused) pauseScreen.transform.SetAsLastSibling();
         pauseScreen.SetActive(isPaused);
         Time.timeScale = isPaused ? 0f : 1f;
     }
@@ -342,6 +266,16 @@ public class GameUI : MonoBehaviour
     static string SchemeName(InputScheme scheme)
     {
         return scheme == InputScheme.Wasd ? "WASD" : "Click-to-Move";
+    }
+
+    Transform BuildModal(Transform parent, string name, Vector2 size, out GameObject modal)
+    {
+        Image scrim = NewImage(parent, name, GameUiTheme.Scrim, true);
+        Stretch(scrim.rectTransform);
+        modal = scrim.gameObject;
+        Image panel = GameUiTheme.Plate(NewImage(scrim.transform, "Panel", Color.white), Color.white);
+        SetBox(panel.rectTransform, Vector2.zero, size);
+        return panel.transform;
     }
 
     Button CreateButton(Transform parent, string label, Vector2 position, UnityEngine.Events.UnityAction action)
@@ -359,13 +293,12 @@ public class GameUI : MonoBehaviour
         rect.anchoredPosition = position;
         rect.sizeDelta = size;
 
-        Image image = buttonObject.AddComponent<Image>();
-        image.color = new Color(0.22f, 0.18f, 0.28f, 1f);
+        buttonObject.AddComponent<Image>();
         Button button = buttonObject.AddComponent<Button>();
-        button.targetGraphic = image;
+        GameUiTheme.StyleButton(button, Color.white);
         button.onClick.AddListener(action);
 
-        Text text = NewText(buttonObject.transform, "Label", label, size.y > 80f ? 25 : 26, TextAnchor.MiddleCenter, Color.white);
+        Text text = NewText(buttonObject.transform, "Label", label, size.y > 80f ? 24 : 23, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
         Stretch(text.rectTransform);
         return button;
     }
@@ -383,17 +316,23 @@ public class GameUI : MonoBehaviour
 
         for (int i = 0; i < offeredPassives.Length; i++)
         {
-            Text label = passiveChoiceButtons[i].GetComponentInChildren<Text>();
-            label.text = PassiveName(offeredPassives[i]) + "\n" + PassiveDescription(offeredPassives[i]);
+            RunPassive passive = offeredPassives[i];
+            passiveNames[i].text = PassiveName(passive);
+            passiveEffects[i].text = PassiveDescription(passive);
+            passiveIcons[i].sprite = PassiveUiArt.Icon(passive);
+            passiveAccents[i].color = PassiveUiArt.Accent(passive);
         }
 
         Time.timeScale = 0f;
+        levelUpScreen.transform.SetAsLastSibling();
         levelUpScreen.SetActive(true);
+        EventSystem.current?.SetSelectedGameObject(null);
     }
 
     void ChoosePassive(int buttonIndex)
     {
-        if (buttonIndex < 0 || buttonIndex >= offeredPassives.Length) return;
+        if (!levelUpScreen.activeSelf || buttonIndex < 0 || buttonIndex >= offeredPassives.Length) return;
+        passiveSelectionFrame = Time.frameCount;
         playerExperience.ChoosePassive(offeredPassives[buttonIndex]);
         levelUpScreen.SetActive(false);
 
@@ -403,14 +342,19 @@ public class GameUI : MonoBehaviour
             Time.timeScale = 1f;
     }
 
+    public bool ConsumedPassiveKeyThisFrame(int slot)
+    {
+        return passiveSelectionFrame == Time.frameCount && slot >= 0 && slot < 3;
+    }
+
     static string PassiveName(RunPassive passive)
     {
         switch (passive)
         {
-            case RunPassive.Vitality: return "VITALITY";
-            case RunPassive.Fleetfoot: return "FLEETFOOT";
-            case RunPassive.Siphon: return "SIPHON";
-            default: return "BOUNTY";
+            case RunPassive.Vitality: return "Vitality";
+            case RunPassive.Fleetfoot: return "Fleetfoot";
+            case RunPassive.Siphon: return "Siphon";
+            default: return "Bounty";
         }
     }
 
@@ -443,6 +387,7 @@ public class GameUI : MonoBehaviour
         if (archivistClassNames.Count > 0 && string.IsNullOrEmpty(selectedMasteryClass))
             selectedMasteryClass = archivistClassNames[0];
         archivistMenuOpen = true;
+        archivistMenu.transform.SetAsLastSibling();
         archivistMenu.SetActive(true);
         Time.timeScale = 0f;
         RenderArchivistMenu();
@@ -455,16 +400,14 @@ public class GameUI : MonoBehaviour
         archivistMenu = new GameObject("Archivist Memory Menu");
         archivistMenu.transform.SetParent(uiRoot, false);
         Image dim = archivistMenu.AddComponent<Image>();
-        dim.color = new Color(0.015f, 0.02f, 0.045f, 0.86f);
+        dim.color = GameUiTheme.Scrim;
         Stretch(dim.rectTransform);
 
-        Image panel = NewImage(archivistMenu.transform, "Memory Archive Panel", new Color(0.12f, 0.105f, 0.16f, 0.98f));
+        Image panel = GameUiTheme.Plate(NewImage(archivistMenu.transform, "Memory Archive Panel", Color.white), new Color32(222, 218, 255, 255));
         SetBox(panel.rectTransform, Vector2.zero, new Vector2(1080f, 690f));
-        Outline panelBorder = panel.gameObject.AddComponent<Outline>();
-        panelBorder.effectColor = new Color(0.66f, 0.55f, 0.82f, 0.95f);
-        panelBorder.effectDistance = new Vector2(3f, 3f);
 
-        Text title = NewText(panel.transform, "Title", "THE ARCHIVIST'S MEMORY ARCHIVE", 48, TextAnchor.MiddleCenter, new Color(0.94f, 0.86f, 1f));
+        Text title = NewText(panel.transform, "Title", "The Archivist’s Memory Archive", 45, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        GameUiTheme.Title(title);
         SetBox(title.rectTransform, new Vector2(0f, 285f), new Vector2(980f, 70f));
         archivistBalanceText = NewText(panel.transform, "Memory Shard Balance", "MEMORY SHARDS  0", 30, TextAnchor.MiddleCenter, new Color(0.83f, 0.75f, 1f));
         SetBox(archivistBalanceText.rectTransform, new Vector2(0f, 228f), new Vector2(900f, 50f));
@@ -488,7 +431,7 @@ public class GameUI : MonoBehaviour
 
         archivistUpgradeButton = CreateButton(panel.transform, "", new Vector2(0f, -95f), PurchaseSelectedMastery, new Vector2(830f, 185f));
         archivistUpgradeText = archivistUpgradeButton.GetComponentInChildren<Text>();
-        Text help = NewText(panel.transform, "Menu Help", "Spend shards earned from completed expeditions. Upgrades are retained for this play session.", 21, TextAnchor.MiddleCenter, new Color(0.72f, 0.7f, 0.78f));
+        Text help = NewText(panel.transform, "Menu Help", "Upgrades use banked Memory Shards and last for this session.", 19, TextAnchor.MiddleCenter, GameUiTheme.Muted);
         SetBox(help.rectTransform, new Vector2(0f, -225f), new Vector2(940f, 45f));
         CreateButton(panel.transform, "BACK", new Vector2(0f, -290f), CloseArchivistMenu, new Vector2(250f, 58f));
         archivistMenu.SetActive(false);
@@ -526,10 +469,8 @@ public class GameUI : MonoBehaviour
 
         for (int i = 0; i < archivistClassButtons.Count; i++)
         {
-            Text label = archivistClassButtons[i].GetComponentInChildren<Text>();
-            label.text = archivistClassNames[i] == selectedMasteryClass
-                ? "◆  " + archivistClassNames[i]
-                : archivistClassNames[i];
+            archivistClassButtons[i].image.color = archivistClassNames[i] == selectedMasteryClass
+                ? new Color32(211, 186, 255, 255) : Color.white;
         }
 
         if (string.IsNullOrEmpty(selectedMasteryClass))
@@ -571,6 +512,63 @@ public class GameUI : MonoBehaviour
         Time.timeScale = 1f;
     }
 
+    public void ShowNameplate(Transform subject, string name, float height)
+    {
+        if (subject != null && uiRoot != null)
+            WorldNameplate.Attach(uiRoot, subject, name, height);
+    }
+
+    public void ShowQuestOffer(string questGiver, string title, string description, System.Action onAccept)
+    {
+        if (uiRoot == null || Time.timeScale <= 0f || acceptQuest != null || onAccept == null) return;
+
+        if (questOfferPanel == null) BuildQuestOffer();
+        questGiverText.text = questGiver;
+        questTitleText.text = title;
+        questDescriptionText.text = description;
+        acceptQuest = onAccept;
+        questOfferPanel.transform.SetAsLastSibling();
+        questOfferPanel.SetActive(true);
+        EventSystem.current?.SetSelectedGameObject(null);
+        Time.timeScale = 0f;
+    }
+
+    void BuildQuestOffer()
+    {
+        Image scrim = NewImage(uiRoot, "Quest Offer", GameUiTheme.Scrim, true);
+        Stretch(scrim.rectTransform);
+        questOfferPanel = scrim.gameObject;
+
+        Image card = GameUiTheme.Plate(NewImage(scrim.transform, "Quest Card", Color.white), Color.white);
+        SetBox(card.rectTransform, Vector2.zero, new Vector2(680f, 360f));
+
+        questGiverText = NewText(card.transform, "Quest Giver", "", 23, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.62f));
+        SetBox(questGiverText.rectTransform, new Vector2(0f, 127f), new Vector2(590f, 36f));
+        questTitleText = NewText(card.transform, "Quest Title", "", 38, TextAnchor.MiddleCenter, Color.white);
+        GameUiTheme.Title(questTitleText);
+        SetBox(questTitleText.rectTransform, new Vector2(0f, 79f), new Vector2(600f, 55f));
+        GameUiTheme.Rule(card.transform, 46, 544, GameUiTheme.Brass);
+        questDescriptionText = NewText(card.transform, "Quest Objective", "", 23, TextAnchor.MiddleCenter, GameUiTheme.Ivory);
+        questDescriptionText.verticalOverflow = VerticalWrapMode.Truncate;
+        SetBox(questDescriptionText.rectTransform, new Vector2(0f, -12f), new Vector2(576f, 112f));
+
+        var size = new Vector2(200f, 58f);
+        CreateButton(card.transform, "Decline", new Vector2(-114f, -117f), () => CloseQuestOffer(false), size);
+        Button accept = CreateButton(card.transform, "Accept", new Vector2(114f, -117f), () => CloseQuestOffer(true), size);
+        accept.image.color = GameUiTheme.Gold;
+    }
+
+    void CloseQuestOffer(bool accepted)
+    {
+        if (acceptQuest == null) return;
+
+        System.Action callback = acceptQuest;
+        acceptQuest = null;
+        questOfferPanel.SetActive(false);
+        Time.timeScale = 1f;
+        if (accepted) callback();
+    }
+
     public void ShowThoughtBubble(Transform speaker, string message, float duration = 6f)
     {
         if (speaker == null || uiRoot == null) return;
@@ -583,23 +581,20 @@ public class GameUI : MonoBehaviour
             thoughtBubbles.RemoveAt(i);
         }
 
-        GameObject bubbleObject = new GameObject("Archivist Thought Bubble");
+        GameObject bubbleObject = new GameObject("NPC Thought Bubble");
         bubbleObject.transform.SetParent(uiRoot, false);
         RectTransform bubbleRect = bubbleObject.AddComponent<RectTransform>();
         bubbleRect.anchorMin = bubbleRect.anchorMax = new Vector2(0.5f, 0.5f);
         bubbleRect.pivot = new Vector2(0.5f, 0.5f);
         bubbleRect.sizeDelta = new Vector2(500f, 126f);
 
-        Image background = NewImage(bubbleObject.transform, "Thought Bubble", new Color(0.22f, 0.22f, 0.25f, 0.72f));
+        Image background = GameUiTheme.Plate(NewImage(bubbleObject.transform, "Thought Bubble", Color.white),
+            new Color(1f, 1f, 1f, 0.91f));
         Stretch(background.rectTransform);
         background.raycastTarget = false;
-        Outline outline = background.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.06f, 0.06f, 0.08f, 0.88f);
-        outline.effectDistance = new Vector2(2f, 2f);
 
         Text dialogue = NewText(bubbleObject.transform, "Dialogue", message, 26, TextAnchor.MiddleCenter, Color.white);
-        dialogue.font = font != null ? font : Resources.GetBuiltinResource<Font>("Arial.ttf");
-        dialogue.fontStyle = FontStyle.Bold;
+        dialogue.color = GameUiTheme.Ivory;
         dialogue.horizontalOverflow = HorizontalWrapMode.Wrap;
         dialogue.verticalOverflow = VerticalWrapMode.Truncate;
         dialogue.resizeTextForBestFit = true;
@@ -618,13 +613,13 @@ public class GameUI : MonoBehaviour
 
     void AddThoughtDot(Transform parent, Sprite circle, Vector2 position, float size)
     {
-        Image dot = NewImage(parent, "Thought Dot", new Color(0.22f, 0.22f, 0.25f, 0.72f));
+        Image dot = NewImage(parent, "Thought Dot", new Color(0.10f, 0.13f, 0.20f, 0.91f));
         dot.sprite = circle;
         dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         dot.rectTransform.sizeDelta = new Vector2(size, size);
         dot.rectTransform.anchoredPosition = position;
         Outline outline = dot.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.06f, 0.06f, 0.08f, 0.88f);
+        outline.effectColor = GameUiTheme.Brass;
         outline.effectDistance = new Vector2(1.5f, 1.5f);
     }
 
@@ -723,38 +718,29 @@ public class GameUI : MonoBehaviour
 
     public void ShowNotification(string message)
     {
-        // Create a temporary text object on the canvas
-        GameObject notifObj = new GameObject("Notification Text");
-        notifObj.transform.SetParent(healthText.transform.parent.parent, false);
-
-        Text t = notifObj.AddComponent<Text>();
-        t.font = font;
-        t.text = message;
-        t.fontSize = 45;
-        t.alignment = TextAnchor.UpperCenter;
-        t.color = new Color(1f, 0.85f, 0.2f); // Yellow/Gold
-        t.raycastTarget = false;
-
-        // Position it at the top center of the screen
-        RectTransform rt = t.rectTransform;
-        rt.anchorMin = new Vector2(0.5f, 1f);
-        rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0, -100);
-        rt.sizeDelta = new Vector2(800, 200);
-
-        // Add a shadow for better readability
-        Outline shadow = notifObj.AddComponent<Outline>();
-        shadow.effectColor = Color.black;
-        shadow.effectDistance = new Vector2(2, -2);
-
-        // Auto-destroy the message after 4 seconds
-        Destroy(notifObj, 4f);
+        if (uiRoot == null) return;
+        if (notification != null) Destroy(notification);
+        Image toast = GameUiTheme.Plate(NewImage(uiRoot, "Notification", Color.white), Color.white);
+        RectTransform rt = toast.rectTransform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -126f);
+        rt.sizeDelta = new Vector2(560f, 72f);
+        Text label = NewText(toast.transform, "Message", message, 22, TextAnchor.MiddleCenter, GameUiTheme.Gold);
+        GameUiTheme.Stretch(label.rectTransform, new Vector2(16f, 4f));
+        notification = toast.gameObject;
+        Destroy(notification, 4f);
     }
 
     public void SetPickupPrompt(string message)
     {
-        if (pickupPromptText != null) pickupPromptText.text = message;
+        if (pickupPromptText == null) return;
+        pickupPromptText.text = message;
+        interactionPlate.SetActive(!string.IsNullOrEmpty(message));
+    }
+
+    public void ClearPickupPrompt(string message)
+    {
+        if (pickupPromptText != null && pickupPromptText.text == message) SetPickupPrompt("");
     }
 
     public void HideBossBar()
@@ -766,26 +752,36 @@ public class GameUI : MonoBehaviour
     public void ShowEnd(string title, string subtitle, Color titleColor)
     {
         ended = true;
+        endScreen.transform.SetAsLastSibling();
         endScreen.SetActive(true);
         endTitle.text = title;
-        endTitle.color = titleColor;
+        endTitle.color = Color.Lerp(titleColor, GameUiTheme.Ivory, 0.28f);
         endSub.text = subtitle;
-        bool hasRunLog = subtitle.Contains("Enemies killed:");
-        endSub.fontSize = hasRunLog ? 36 : 40;
-        SetBox(endSub.rectTransform, hasRunLog ? new Vector2(0f, -135f) : new Vector2(0f, -80f),
-            hasRunLog ? new Vector2(1500f, 300f) : new Vector2(1400f, 80f));
+        endSub.fontSize = subtitle.Contains("Enemies killed:") ? 23 : 26;
     }
 
     public void ShowExpeditionReport(ExpeditionRunLog runLog, bool archivistRescued)
     {
+        ShowExpeditionReport(runLog, archivistRescued
+            ? "The Archivist is waiting beside the plaza portal."
+            : "The return portal has opened in the village plaza.");
+    }
+
+    public void SetExpeditionObjective(string objective)
+    {
+        if (expeditionObjectiveText == null) return;
+        expeditionObjectiveText.text = objective;
+        objectivePlate.SetActive(!string.IsNullOrEmpty(objective));
+    }
+
+    public void ShowExpeditionReport(ExpeditionRunLog runLog, string returnMessage)
+    {
         if (runLog == null || expeditionReportScreen == null) return;
 
-        expeditionReportTitle.text = "EXPEDITION REPORT — RUN " + runLog.runNumber;
-        expeditionReportDetails.text = runLog.ToDisplayString() +
-            (archivistRescued
-                ? "\nThe Archivist is waiting beside the plaza portal."
-                : "\nThe return portal has opened in the village plaza.");
+        expeditionReportTitle.text = "Expedition Report  ·  Run " + runLog.runNumber;
+        expeditionReportDetails.text = runLog.ToDisplayString() + "\n" + returnMessage;
         if (levelUpScreen != null) levelUpScreen.SetActive(false);
+        expeditionReportScreen.transform.SetAsLastSibling();
         expeditionReportScreen.SetActive(true);
         expeditionReportOpen = true;
         Time.timeScale = 0f;
@@ -799,14 +795,7 @@ public class GameUI : MonoBehaviour
     }
 
     // ---- small helpers ----
-    Image NewImage(Transform parent, string name, Color c)
-    {
-        GameObject go = new GameObject(name);
-        go.transform.SetParent(parent, false);
-        Image img = go.AddComponent<Image>();
-        img.color = c;
-        return img;
-    }
+    Image NewImage(Transform parent, string name, Color c, bool raycast = false) => GameUiTheme.CreateImage(parent, name, c, raycast);
 
     Text NewText(Transform parent, string name, string content, int size, TextAnchor align, Color c)
     {

@@ -8,8 +8,10 @@ public class Projectile : MonoBehaviour
     bool targetPlayer;
     Color color;
     GameObject owner;
+    ClassData weaponClass;
 
-    public static void Spawn(Vector3 position, Vector3 direction, float speed, float damage, Color color, bool targetPlayer = false, GameObject owner = null)
+    public static void Spawn(Vector3 position, Vector3 direction, float speed, float damage, Color color, bool targetPlayer = false,
+        GameObject owner = null, ClassData weaponClass = null)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         go.transform.position = position;
@@ -38,6 +40,7 @@ public class Projectile : MonoBehaviour
         p.targetPlayer = targetPlayer;
         p.color = color;
         p.owner = owner;
+        p.weaponClass = weaponClass != null ? weaponClass : owner?.GetComponent<PlayerLoadout>()?.CurrentClass;
 
         Destroy(go, 2f);
     }
@@ -55,7 +58,7 @@ public class Projectile : MonoBehaviour
         if (h == null) return;
 
         PlayerLoadout attacker = owner != null ? owner.GetComponent<PlayerLoadout>() : null;
-        h.TakeDamage(attacker != null && !targetPlayer ? attacker.ScaleSkillDamage(damage) : damage);
+        h.TakeDamage(attacker != null && !targetPlayer ? attacker.ScaleSkillDamage(damage, weaponClass) : damage);
         Fx.Burst(transform.position, color, 8, 4f, 0.15f, 0.25f);   // impact sparks
         Destroy(gameObject);
     }

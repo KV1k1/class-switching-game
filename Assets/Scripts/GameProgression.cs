@@ -13,8 +13,8 @@ public class SavedGameProgress
     public bool archivistQuestAccepted;
     public bool firstBossDefeated;
     public bool archivistRecruited;
+    public bool blacksmithRecruited;
     public string[] unlockedClassNames = new string[0];
-    public string[] equippedClassNames = new string[0];
     public string[] metNpcNames = new string[0];
     public List<ClassMasteryProgress> classMastery = new List<ClassMasteryProgress>();
 }
@@ -25,6 +25,7 @@ public class ClassMasteryProgress
     public string className;
     public int weaponTraitTier;
     public int skillTreeTier;
+    public bool weaponForged;
 }
 
 [System.Serializable]
@@ -54,10 +55,13 @@ public class ExpeditionRunLog
 public static class GameProgression
 {
     public const int MaximumMasteryTier = 3;
+    public const int WeaponForgeCost = 20;
+    public const int ForgedWeaponDamageBonusPercent = 15;
     // Deliberately session-only for now: this survives scene loads but resets
     // when the application starts again.
     static SavedGameProgress sessionProgress = new SavedGameProgress();
-    static readonly HashSet<string> classesUnlockedThisRun = new HashSet<string>();
+    static ClassData[] equippedClasses = Array.Empty<ClassData>();
+    static ClassData selectedClass;
     static int runMasteryResource;
     static int runSequence;
     static int activeRunNumber;
@@ -70,11 +74,26 @@ public static class GameProgression
     public static int RunMasteryResource => runMasteryResource;
     public static int MasteryResourceBalance => sessionProgress.masteryResourceBalance;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetSession()
+    {
+        sessionProgress = new SavedGameProgress();
+        equippedClasses = Array.Empty<ClassData>();
+        selectedClass = null;
+        runMasteryResource = 0;
+        runSequence = 0;
+        activeRunNumber = 0;
+        runStartedAt = 0f;
+        runEnemiesKilled = 0;
+        runExperienceGained = 0;
+        lastRunLog = null;
+        LastRunLogFilePath = null;
+    }
+
     public static void BeginRun()
     {
         runSequence = Mathf.Max(runSequence, sessionProgress.completedRuns) + 1;
         activeRunNumber = runSequence;
-        classesUnlockedThisRun.Clear();
         runMasteryResource = 0;
         runStartedAt = Time.time;
         runEnemiesKilled = 0;
@@ -127,6 +146,8 @@ public static class GameProgression
         int seconds = runLog.durationSeconds % 60;
         string entry = "=== Run " + runLog.runNumber + " | " + outcome + " | " +
             DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ===" + Environment.NewLine +
+            "Expedition: " + (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == ExpeditionScenes.Winter
+                ? "Frostpine Pass" : "Pinehollow Village") + Environment.NewLine +
             "Duration: " + minutes.ToString("00") + ":" + seconds.ToString("00") + Environment.NewLine +
             "Enemies killed: " + runLog.enemiesKilled + Environment.NewLine +
             "XP gained: " + runLog.experienceGained + Environment.NewLine +
@@ -206,6 +227,23 @@ public static class GameProgression
         return 1f + GetSkillTreeTier(className) * 0.1f;
     }
 
+    public static bool IsWeaponForged(ClassData weaponClass)
+    {
+        return weaponClass != null && FindClassMastery(weaponClass.className, false)?.weaponForged == true;
+    }
+
+    public static bool TryForgeWeapon(ClassData weaponClass)
+    {
+        if (!BlacksmithRecruited || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "HubScene" ||
+            weaponClass == null || weaponClass.forgedWeapon?.IsConfigured != true ||
+            !IsClassUnlocked(weaponClass.className) || IsWeaponForged(weaponClass) ||
+            !TrySpendMasteryResource(WeaponForgeCost))
+            return false;
+
+        FindClassMastery(weaponClass.className, true).weaponForged = true;
+        return true;
+    }
+
     static int GetUpgradeCost(int tier, int[] costs)
     {
         return tier < 0 || tier >= costs.Length ? -1 : costs[tier];
@@ -233,15 +271,16 @@ public static class GameProgression
         return created;
     }
 
-    public static void RegisterClassAcquired(ClassData classData)
-    {
-        if (classData != null && !string.IsNullOrEmpty(classData.className))
-            classesUnlockedThisRun.Add(classData.className);
-    }
-
     public static bool ArchivistQuestAccepted => sessionProgress.archivistQuestAccepted;
     public static bool FirstBossDefeated => sessionProgress.firstBossDefeated;
     public static bool ArchivistRecruited => sessionProgress.archivistRecruited;
+    public static bool BlacksmithRecruited => sessionProgress.blacksmithRecruited;
+
+    public static void RecruitBlacksmith()
+    {
+        sessionProgress.blacksmithRecruited = true;
+        RegisterNpcMet("The Blacksmith");
+    }
 
     public static void AcceptArchivistQuest()
     {
@@ -286,31 +325,31 @@ public static class GameProgression
         return sessionProgress;
     }
 
-    public static int SaveCompletedRun(ClassData[] equippedClasses, int runLevel)
+    public static int SaveCompletedRun(PlayerLoadout loadout, int runLevel)
     {
         SavedGameProgress progress = sessionProgress;
         progress.completedRuns++;
         progress.bestRunLevel = Mathf.Max(progress.bestRunLevel, runLevel);
-        progress.equippedClassNames = GetClassNames(equippedClasses);
-
-        HashSet<string> unlocked = new HashSet<string>(progress.unlockedClassNames ?? new string[0]);
-        unlocked.Add("Warrior");
-        unlocked.Add("Gunner");
-        foreach (string className in progress.equippedClassNames)
-            unlocked.Add(className);
-        foreach (string className in classesUnlockedThisRun)
-            unlocked.Add(className);
-
-        progress.unlockedClassNames = new List<string>(unlocked).ToArray();
+        SaveLoadout(loadout);
         int bankedResource = runMasteryResource;
         progress.masteryResourceBalance += bankedResource;
         runMasteryResource = 0;
         return bankedResource;
     }
 
-    public static string[] GetEquippedClassNames()
+    public static void SaveLoadout(PlayerLoadout loadout)
     {
-        return Load().equippedClassNames ?? new string[0];
+        if (loadout == null) return;
+
+        equippedClasses = (ClassData[])loadout.classes.Clone();
+        selectedClass = loadout.CurrentClass;
+        var unlocked = new HashSet<string>(sessionProgress.unlockedClassNames ?? Array.Empty<string>());
+        foreach (ClassData classData in equippedClasses)
+        {
+            if (classData != null && !string.IsNullOrEmpty(classData.className))
+                unlocked.Add(classData.className);
+        }
+        sessionProgress.unlockedClassNames = new List<string>(unlocked).ToArray();
     }
 
     public static string[] GetUnlockedClassNames()
@@ -322,21 +361,16 @@ public static class GameProgression
         return new List<string>(names).ToArray();
     }
 
-    public static ClassData[] RestoreEquippedClasses(ClassData[] defaults, int slotLimit)
+    public static ClassData[] RestoreEquippedClasses(ClassData[] defaults, int slotLimit, out int activeSlot)
     {
-        string[] savedNames = GetEquippedClassNames();
-        if (savedNames == null || savedNames.Length == 0) return defaults;
-
-        Dictionary<string, ClassData> catalog = new Dictionary<string, ClassData>();
-        AddToCatalog(catalog, defaults);
-        AddToCatalog(catalog, Resources.FindObjectsOfTypeAll<ClassData>());
+        activeSlot = 0;
+        if (equippedClasses.Length == 0) return defaults;
 
         List<ClassData> restored = new List<ClassData>();
-        foreach (string savedName in savedNames)
+        foreach (ClassData classData in equippedClasses)
         {
             if (restored.Count >= slotLimit) break;
-            if (!string.IsNullOrEmpty(savedName) && catalog.TryGetValue(savedName, out ClassData classData) &&
-                !restored.Contains(classData))
+            if (classData != null && !restored.Contains(classData))
                 restored.Add(classData);
         }
 
@@ -347,30 +381,7 @@ public static class GameProgression
                 restored.Add(defaultClass);
         }
 
+        activeSlot = Mathf.Max(0, restored.IndexOf(selectedClass));
         return restored.Count > 0 ? restored.ToArray() : defaults;
-    }
-
-    static void AddToCatalog(Dictionary<string, ClassData> catalog, ClassData[] classes)
-    {
-        if (classes == null) return;
-        foreach (ClassData classData in classes)
-        {
-            if (classData != null && !string.IsNullOrEmpty(classData.className))
-                catalog[classData.className] = classData;
-        }
-    }
-
-    static string[] GetClassNames(ClassData[] classes)
-    {
-        List<string> names = new List<string>();
-        if (classes != null)
-        {
-            foreach (ClassData classData in classes)
-            {
-                if (classData != null && !string.IsNullOrEmpty(classData.className) && !names.Contains(classData.className))
-                    names.Add(classData.className);
-            }
-        }
-        return names.ToArray();
     }
 }

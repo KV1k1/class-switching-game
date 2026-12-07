@@ -19,6 +19,13 @@ MonoBehaviour:
   weaponPosition: {x: -0.1, y: -0.3, z: 0}
   weaponRotation: {x: 0, y: 0, z: 0}
   weaponScale: {x: 0.5, y: 0.5, z: 0.5}
+  forgedWeapon:
+    displayName: Winterglass Staff
+    prefab: {fileID: 5974301497993731954, guid: cf625269e1af3db4f85b6f41363204ea, type: 3}
+    positionOffset: {x: 0, y: 0, z: 0}
+    rotationOffset: {x: 0, y: 0, z: 0}
+    scaleMultiplier: {x: 1, y: 1, z: 1}
+    bladeInlay: 0
   autoAttack: {fileID: 11400000, guid: 1d4ffd4cf0ff45e4fbd46b20804d2a5b, type: 2}
   skill1: {fileID: 11400000, guid: 75be664c8745bce46b38c8bcaae0893a, type: 2}
   skill2: {fileID: 11400000, guid: 9e4d0af95ecafcd4d9e8d14a79cdfc1b, type: 2}

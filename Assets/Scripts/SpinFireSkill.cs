@@ -13,6 +13,7 @@ public class SpinFireSkill : Skill
     {
         PlayerMovement movement = user.GetComponent<PlayerMovement>();
         Transform p = user.transform;
+        ClassData weaponClass = user.CurrentClass;
 
         movement.Launch(Vector3.zero, 0f);   // hold the player still while spinning
 
@@ -21,7 +22,7 @@ public class SpinFireSkill : Skill
 
         for (int i = 0; i < bullets; i++)
         {
-            Projectile.Spawn(p.position + p.forward * 0.8f, p.forward, bulletSpeed, damage, Color.magenta, false, user.gameObject);
+            Projectile.Spawn(p.position + p.forward * 0.8f, p.forward, bulletSpeed, damage, Color.magenta, false, user.gameObject, weaponClass);
             p.Rotate(0, step, 0);
             yield return new WaitForSeconds(wait);
         }

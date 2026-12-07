@@ -45,7 +45,7 @@ public class PlayerExperience : MonoBehaviour
         if (IsExpedition) ResetForRun();
     }
 
-    static bool IsExpedition => SceneManager.GetActiveScene().name == "SampleScene";
+    static bool IsExpedition => ExpeditionScenes.InExpedition;
 
     void OnEnable()
     {

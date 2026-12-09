@@ -15,6 +15,8 @@ public class SmokeZone : MonoBehaviour
         GameObject go = new GameObject("Smoke Zone");
         go.transform.position = new Vector3(center.x, 0f, center.z);
 
+        CombatAudio.Play(CombatCue.Smoke, center, 0.66f, centered: true);
+
         // Ground indicator disc to highlight the damage radius
         GameObject disc = Fx.MakeQuad(Fx.DiscTex, new Color(0.2f, 0.8f, 0.2f, 0.35f), // Green tint for poison
             new Vector3(center.x, 0.08f, center.z), Quaternion.Euler(90f, 0f, 0f), radius * 2f);

@@ -12,6 +12,7 @@ public class Teleport : Skill
     {
         ClassData mageClass = user.CurrentClass;
         Vector3 start = user.transform.position;
+        CombatAudio.Play(CombatCue.Blink, user.transform.position, 0.60f, 0f, centered: true);
         SpawnTeleportVfx(start, user);
 
         // Raycast from chest height so it doesn't hit the floor by mistake
@@ -48,6 +49,7 @@ public class Teleport : Skill
         Skill finisher = GetTeleportFinisher(user.CurrentClass);
         if (finisher == null) yield break;
 
+        CombatAudio.Play(CombatCue.Blink, user.transform.position, 0.45f, 0f, centered: true);
         SpawnTeleportVfx(user.transform.position, user);
         user.PlaySkillAnim(finisher);
         yield return finisher.Use(user);

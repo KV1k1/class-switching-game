@@ -19,6 +19,8 @@ public class MeteorUltimate : Skill
         Vector3 impactCenter = user.transform.position + (user.transform.forward * castDistanceAhead);
         impactCenter.y = 0.05f;
 
+        CombatAudio.Play(CombatCue.MeteorWarning, impactCenter, 0.64f, priority: 90);
+
         // 1. Telegraph Warning Disc
         SkillUtil.FlashDisc(impactCenter, impactRadius, new Color(1f, 0.1f, 0f, 0.6f), delay);
 
@@ -38,6 +40,8 @@ public class MeteorUltimate : Skill
         {
             yield return new WaitForSeconds(impactDelay);
         }
+
+        CombatAudio.Play(CombatCue.MeteorImpact, impactCenter, 0.78f, priority: 78);
 
         // 4. Apply Damage & Screen Shake
         SkillUtil.DamageSphere(impactCenter, impactRadius, damage, user.gameObject, weaponClass: weaponClass);

@@ -90,6 +90,8 @@ public class PlayerExperience : MonoBehaviour
         int gained = Mathf.Max(1, Mathf.RoundToInt(amount * experienceGainMultiplier));
         GameProgression.RecordRunExperience(gained);
         currentExperience += gained;
+        if (currentExperience >= experienceToNextLevel)
+            CombatAudio.Play(CombatCue.LevelUp, transform.position, 0.55f, 0.4f, centered: true, priority: 60);
         while (currentExperience >= experienceToNextLevel)
         {
             currentExperience -= experienceToNextLevel;

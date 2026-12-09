@@ -23,6 +23,7 @@ public class PlayerLoadout : MonoBehaviour
 
     int active;
     float nextSwitchTime;
+    float nextAutoAttackVoice;
     float[,] cooldownReady;
     List<Material> bodyMaterials = new List<Material>();
     GameObject currentWeapon;
@@ -73,6 +74,7 @@ public class PlayerLoadout : MonoBehaviour
             }
             nextSwitchTime = Time.time + switchDelay;
             comboWindowOpen = false;
+            CombatAudio.Play(CombatCue.Switch, transform.position, 0.64f, centered: true, priority: 67);
             ApplyClass(true);
         }
 
@@ -174,6 +176,13 @@ public class PlayerLoadout : MonoBehaviour
 
         cooldownReady[active, slot] = Time.time + GetCooldownDuration(slot);
         PlaySkillAnim(skill);
+        if (slot != 3 || Time.time >= nextAutoAttackVoice)
+        {
+            CombatCue voice = slot == 2 ? CombatCue.VoiceHeavy : CombatCue.VoiceAttack;
+            CombatAudio.Play(voice, transform.position, slot == 3 ? 0.42f : 0.58f,
+                0.35f, centered: true, priority: 72);
+            nextAutoAttackVoice = Time.time + 1.55f;
+        }
         StartCoroutine(skill.Use(this));
     }
 
@@ -204,6 +213,7 @@ public class PlayerLoadout : MonoBehaviour
         comboWindowOpen = false;
         GameProgression.SaveLoadout(this);
         ApplyClass(true);
+        CombatAudio.Play(CombatCue.Pickup, transform.position, 0.66f, centered: true, priority: 60);
         if (GameUI.Instance != null)
             GameUI.Instance.ShowNotification($"EQUIPPED: {newClass.className}!\nPress Q to switch classes");
         return true;

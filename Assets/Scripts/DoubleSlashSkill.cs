@@ -9,6 +9,7 @@ public class DoubleSlashSkill : Skill
 
     public override IEnumerator Use(PlayerLoadout user)
     {
+        CombatAudio.Play(CombatCue.DoubleSlash, user.transform.position, 0.61f, 0f, centered: true);
         // 1. SPAWN SLASH VFX
         if (vfxPrefab != null)
         {

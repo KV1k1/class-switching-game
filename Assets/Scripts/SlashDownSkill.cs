@@ -9,6 +9,7 @@ public class SlashDownSkill : Skill
 
     public override IEnumerator Use(PlayerLoadout user)
     {
+        CombatAudio.Play(CombatCue.BladeImpact, user.transform.position, 0.67f, 0f, centered: true);
         Vector3 pos = user.transform.position;
         SkillUtil.DamageSphere(pos, radius, damage, user.gameObject);
         SkillUtil.FlashDisc(pos, radius, Color.red, 0.2f);

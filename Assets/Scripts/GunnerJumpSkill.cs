@@ -33,6 +33,7 @@ public class GunnerJumpSkill : Skill
         while (Time.time < minimumAirEnd || !movement.IsGrounded)
             yield return null;
 
+        CombatAudio.Play(CombatCue.Landing, user.transform.position, 0.37f, 0f, centered: true);
         movement.EndLaunch();
         user.comboWindowOpen = false;
 

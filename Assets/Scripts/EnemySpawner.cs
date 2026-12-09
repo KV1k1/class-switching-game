@@ -122,6 +122,7 @@ public class EnemySpawner : MonoBehaviour
     IEnumerator FinalWaveCountdownRoutine(int count, float speedMultiplier)
     {
         // Notification phases for the player to prepare
+        CombatAudio.Play(CombatCue.Wave, transform.position, 0.67f, centered: true, priority: 58);
         GameUI.Instance?.ShowExpeditionStatus("FINAL WAVE INCOMING — PREPARE", 1.5f);
         yield return new WaitForSeconds(1.5f);
 

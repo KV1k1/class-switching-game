@@ -25,6 +25,9 @@ public class Health : MonoBehaviour
     {
         if (IsDead) return;
 
+        if (amount > 0f && Current > amount && !(this is PlayerHealth))
+            CombatAudio.Play(CombatCue.EnemyHit, transform.position, 0.34f, 0.085f, priority: 169);
+
         Current -= amount;
         Damaged?.Invoke(amount);
 

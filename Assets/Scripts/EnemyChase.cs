@@ -17,6 +17,7 @@ public class EnemyChase : MonoBehaviour
     public string deathState = "Death";
     public string idleState = "Idle";
     public float animationBlend = 0.1f;
+    internal bool UsesWolfAudio { get; set; }
 
     Transform player;
     CharacterController playerController;
@@ -109,6 +110,8 @@ public class EnemyChase : MonoBehaviour
     {
         attacking = true;
         Play(attackState, true);
+        CombatAudio.Play(UsesWolfAudio ? CombatCue.WolfAttack : CombatCue.ZombieAttack,
+            transform.position, 0.63f, 0.16f, priority: 95);
 
         Tint(Color.yellow);                       // warning so the player can dodge
         yield return new WaitForSeconds(windup);
@@ -173,6 +176,8 @@ public class EnemyChase : MonoBehaviour
         if (anim != null) anim.speed = 1f;
         Restore();
         Play(deathState);
+        CombatAudio.Play(UsesWolfAudio ? CombatCue.WolfDeath : CombatCue.ZombieDeath,
+            transform.position, 0.56f, 0.16f, priority: 148);
         yield return new WaitForSeconds(deathLinger);
         Destroy(gameObject);
     }

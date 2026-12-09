@@ -27,6 +27,8 @@ public class CircularSlashUltimate : Skill
     {
         Vector3 spawnPos = user.transform.position + Vector3.up * 1f;
 
+        CombatAudio.Play(CombatCue.Whirl, user.transform.position, 0.72f, 0.06f, centered: true);
+
         // 1. Apply AOE damage in the enlarged circle[cite: 15]
         SkillUtil.DamageSphere(user.transform.position, range, damage, user.gameObject, weaponClass: weaponClass);
 

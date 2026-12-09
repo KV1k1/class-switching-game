@@ -22,6 +22,7 @@ public class LeapSkill : Skill
         float airTime = 2f * upSpeed / g;
         Vector3 horizontal = user.transform.forward * (distance / airTime);
 
+        CombatAudio.Play(CombatCue.Leap, user.transform.position, 0.50f, 0f, centered: true);
         movement.Launch(horizontal, upSpeed);
         user.comboWindowOpen = true;
 
@@ -35,6 +36,8 @@ public class LeapSkill : Skill
         // 1. Landing Impact Location
         Vector3 landingPos = user.transform.position;
         landingPos.y = 0.05f; // Keep flush with the ground
+
+        CombatAudio.Play(CombatCue.WarriorLanding, landingPos, 0.72f, centered: true, priority: 105);
 
         // 2. Spawn Landing Explosion VFX
         if (vfxPrefab != null)

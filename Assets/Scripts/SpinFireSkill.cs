@@ -11,6 +11,7 @@ public class SpinFireSkill : Skill
 
     public override IEnumerator Use(PlayerLoadout user)
     {
+        CombatAudio.Play(CombatCue.SpinFire, user.transform.position, 0.64f, 0f, centered: true);
         PlayerMovement movement = user.GetComponent<PlayerMovement>();
         Transform p = user.transform;
         ClassData weaponClass = user.CurrentClass;

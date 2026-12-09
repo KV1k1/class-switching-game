@@ -32,6 +32,7 @@ public class HellfireSpiralUltimate : Skill
 
         while (elapsed < duration)
         {
+            CombatAudio.Play(CombatCue.Spiral, user.transform.position, 0.34f, 0.07f, centered: true);
             for (int i = 0; i < streamCount; i++)
             {
                 float streamAngle = (360f / streamCount) * i;

@@ -108,6 +108,7 @@ public class BossAI : MonoBehaviour
         awake = true; //[cite: 12]
         if (anim != null) anim.speed = 1f; //[cite: 12]
         nextAttack = Time.time + 1.5f; //[cite: 12]
+        CombatAudio.Play(CombatCue.BossWake, transform.position, 0.87f, priority: 36);
         if (GameUI.Instance != null) GameUI.Instance.ShowBossBar(bossName, health); //[cite: 12]
     }
 
@@ -145,11 +146,13 @@ public class BossAI : MonoBehaviour
         Vector3 center = new Vector3(transform.position.x, 0f, transform.position.z); //[cite: 12]
 
         Play("Smash"); //[cite: 12]
+        CombatAudio.Play(CombatCue.BossWarning, center, 0.74f, priority: 56);
         SkillUtil.FlashDisc(center, slamRadius, new Color(1f, 0.3f, 0.1f), slamWindup); //[cite: 12]
         rend.material.color = Color.yellow; //[cite: 12]
         yield return new WaitForSeconds(slamWindup); //[cite: 12]
         rend.material.color = originalColor; //[cite: 12]
 
+        CombatAudio.Play(CombatCue.BossSlam, center, 0.87f, priority: 42);
         SkillUtil.DamageSphere(center, slamRadius, slamDamage, gameObject, true); //[cite: 12]
         SkillUtil.FlashDisc(center, slamRadius, Color.white, 0.2f); //[cite: 12]
 
@@ -164,6 +167,7 @@ public class BossAI : MonoBehaviour
         attacking = true; //[cite: 12]
 
         Play("Fire"); //[cite: 12]
+        CombatAudio.Play(CombatCue.BossWarning, transform.position, 0.69f, priority: 56);
         rend.material.color = Color.yellow; //[cite: 12]
         yield return new WaitForSeconds(0.6f); //[cite: 12]
         rend.material.color = originalColor; //[cite: 12]
@@ -173,6 +177,7 @@ public class BossAI : MonoBehaviour
 
         for (int w = 0; w < ringWaves; w++) //[cite: 12]
         {
+            CombatAudio.Play(CombatCue.BossVolley, transform.position, 0.81f, priority: 50);
             for (int i = 0; i < ringBullets; i++) //[cite: 12]
             {
                 float angle = baseAngle + i * step + (w % 2) * step * 0.5f; //[cite: 12]
@@ -197,6 +202,7 @@ public class BossAI : MonoBehaviour
 
     IEnumerator Die()
     {
+        CombatAudio.Play(CombatCue.BossDeath, transform.position, 0.83f, priority: 42);
         GameProgression.MarkFirstBossDefeated();
         GameUI.Instance.HideBossBar();
         GameUI.Instance.SetExpeditionObjective("The Guardian has fallen. Prepare for the final wave.");

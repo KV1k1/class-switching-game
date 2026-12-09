@@ -40,6 +40,7 @@ public sealed class FrostGolem : MonoBehaviour
         {
             if (toPlayer.sqrMagnitude > 21f * 21f) return;
             engaged = true;
+            CombatAudio.Play(CombatCue.GolemWake, transform.position, 0.86f, priority: 36);
             nextAttack = Time.time + 1.4f;
             GameUI.Instance?.ShowBossBar("Frostbound Guardian", health);
             Play("Walk");
@@ -63,6 +64,7 @@ public sealed class FrostGolem : MonoBehaviour
     {
         attacking = true;
         trackingWindup = slam;
+        CombatAudio.Play(CombatCue.GolemWarning, transform.position, 0.74f, priority: 56);
         if (slam)
         {
             Play("Earthquake");
@@ -96,6 +98,7 @@ public sealed class FrostGolem : MonoBehaviour
 
     void Impact(Vector3 center, float radius, float damage)
     {
+        CombatAudio.Play(CombatCue.GolemImpact, center, 0.84f, 0.12f, priority: 42);
         SkillUtil.DamageSphere(center, radius, damage, gameObject, true);
         SkillUtil.FlashDisc(center, radius, Color.white, 0.22f);
     }
@@ -107,6 +110,7 @@ public sealed class FrostGolem : MonoBehaviour
         GetComponent<Collider>().enabled = false;
         if (engaged) GameUI.Instance?.HideBossBar();
         Play("Death");
+        CombatAudio.Play(CombatCue.GolemDeath, transform.position, 0.85f, priority: 42);
         StartCoroutine(Finish());
     }
 

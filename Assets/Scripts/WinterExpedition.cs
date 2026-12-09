@@ -405,6 +405,7 @@ public sealed class WinterExpedition : MonoBehaviour
         GameObject model = ExpeditionAssets.Place(assets.wolf, root.transform, position, 0f, 1.45f);
         SetAnimator(model, assets.wolfAnimator);
         EnemyChase chase = root.AddComponent<EnemyChase>();
+        chase.UsesWolfAudio = true;
         chase.speed = 3.6f;
         chase.attackDamage = 6f;
         chase.attackRange = 1.8f;

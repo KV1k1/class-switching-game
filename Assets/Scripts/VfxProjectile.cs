@@ -92,6 +92,7 @@ public class VfxProjectile : MonoBehaviour
     void TriggerExplosion(Vector3 impactPos, Health directHit)
     {
         hasExploded = true;
+        CombatAudio.Play(CombatCue.FireImpact, impactPos, 0.49f, 0.12f, priority: 145);
 
         // Spawn Explosion VFX
         if (explosionVfxPrefab != null)

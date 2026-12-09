@@ -23,6 +23,7 @@ public class ChainZapAttack : Skill
 
             hitTargets.Add(target);
             Vector3 targetPos = target.transform.position + Vector3.up * 1f;
+            CombatAudio.Play(CombatCue.Zap, (currentPos + targetPos) * 0.5f, 0.58f, 0.06f, priority: 108);
             target.GetComponent<Health>()?.TakeDamage(user.ScaleSkillDamage(damage, weaponClass));
 
             // CREATE REAL VISUAL LINE

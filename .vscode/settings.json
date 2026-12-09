@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "class-switching-game-dev.slnx"
+    "dotnet.defaultSolution": "class-switching-game.slnx"
 }

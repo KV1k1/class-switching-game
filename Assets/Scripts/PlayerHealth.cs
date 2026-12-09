@@ -38,6 +38,7 @@ public class PlayerHealth : Health
 
         if (IsDead)
         {
+            CombatAudio.Play(CombatCue.VoiceDeath, transform.position, 0.86f, centered: true, priority: 30);
             GetComponent<PlayerLoadout>().enabled = false;
             movement.enabled = false;
             string deathSummary = "Press R to restart";
@@ -49,10 +50,14 @@ public class PlayerHealth : Health
             GameUI.Instance.ShowEnd("YOU DIED", deathSummary, new Color(0.8f, 0.1f, 0.1f));
             Time.timeScale = 0f;
         }
-        else if (!movement.movementLocked && animator != null &&
-                 animator.HasState(0, Animator.StringToHash("Damaged")))
+        else if (amount > 0f)
         {
-            animator.CrossFadeInFixedTime("Damaged", 0.05f);   // plays only if you've made this state
+            CombatAudio.Play(CombatCue.VoiceHurt, transform.position, 0.68f, 0.36f, centered: true, priority: 48);
+            if (!movement.movementLocked && animator != null &&
+                animator.HasState(0, Animator.StringToHash("Damaged")))
+            {
+                animator.CrossFadeInFixedTime("Damaged", 0.05f);
+            }
         }
     }
 }

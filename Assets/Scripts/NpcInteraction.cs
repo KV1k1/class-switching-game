@@ -45,10 +45,11 @@ public sealed class NpcInteraction : MonoBehaviour
 
         shownPrompt = prompt;
         GameUI.Instance.SetPickupPrompt(prompt);
-        if (Input.GetKeyDown(KeyCode.E))
+        if (Input.GetKeyDown(KeyCode.E) && interact != null)
         {
             ClearPrompt();
-            interact?.Invoke();
+            CombatAudio.Play(CombatCue.NpcTalk, transform.position, 0.60f, 0.45f, priority: 70);
+            interact();
         }
     }
 

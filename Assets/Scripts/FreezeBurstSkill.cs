@@ -13,6 +13,7 @@ public class FreezeBurstSkill : Skill
     public override IEnumerator Use(PlayerLoadout user)
     {
         Vector3 center = user.transform.position;
+        CombatAudio.Play(CombatCue.Frost, user.transform.position, 0.69f, 0f, centered: true);
         Color frostColor = new Color(0.35f, 0.82f, 1f);
         SkillUtil.FlashDisc(center, radius, frostColor, 0.35f);
         SpawnFrostVfx(center + Vector3.up * 0.2f);

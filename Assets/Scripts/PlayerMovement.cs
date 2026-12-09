@@ -18,6 +18,7 @@ public class PlayerMovement : MonoBehaviour
     Plane groundPlane;
     Vector3 targetPosition;
     bool hasTarget;
+    float stepDistance;
 
     public bool IsGrounded => controller.isGrounded;
 
@@ -103,12 +104,23 @@ public class PlayerMovement : MonoBehaviour
         moveVelocity.y = verticalVelocity;
         controller.Move(moveVelocity * Time.deltaTime);
 
+        Vector3 velocity = controller.velocity;
+        velocity.y = 0f;
+        float groundSpeed = movementLocked ? 0f : velocity.magnitude;
         if (animator != null)
+            animator.SetFloat(SpeedParameter, groundSpeed, SpeedDamping, Time.deltaTime);
+
+        if (controller.isGrounded && groundSpeed > 0.2f)
         {
-            Vector3 velocity = controller.velocity;
-            velocity.y = 0f;
-            animator.SetFloat(SpeedParameter, movementLocked ? 0f : velocity.magnitude, SpeedDamping, Time.deltaTime);
+            stepDistance += groundSpeed * Time.deltaTime;
+            if (stepDistance >= 2.15f)
+            {
+                stepDistance %= 2.15f;
+                CombatAudio.Play(CombatCue.Step, transform.position, 0.03f, centered: true, priority: 180);
+            }
         }
+        else
+            stepDistance = 1.15f;
     }
 
     // Call this before casting a skill so the character immediately aims at the cursor

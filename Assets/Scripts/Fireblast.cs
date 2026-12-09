@@ -16,6 +16,7 @@ public class Fireblast : Skill
     {
         if (vfxPrefab != null)
         {
+            CombatAudio.Play(CombatCue.FireCast, user.transform.position, 0.60f, centered: true);
             Transform caster = user.transform;
             Vector3 direction = Vector3.ProjectOnPlane(caster.forward, Vector3.up).normalized;
             CharacterController body = user.GetComponent<CharacterController>();
